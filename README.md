@@ -25,7 +25,8 @@ Esta documentação descreve o estado atual do projeto: **versão 0.6.0**.
 - E-mail único, armazenado de forma normalizada.
 - Senhas protegidas com bcrypt.
 - Login por e-mail e senha.
-- Sessão registrada em cookie HTTP-only.
+- Cadastro com login automático e criação imediata de sessão.
+- Sessão registrada em cookie HTTP-only com validade de 120 minutos.
 - Perfil do usuário logado em `/auth/me`.
 - Logout em `/auth/logout`.
 - Usuários com os papéis `client` e `admin`.
@@ -175,8 +176,12 @@ Cole o resultado em `SECRET_KEY=`. Mudar a chave invalida todas as sessões exis
 
 ### Tempo do login
 
+A sessão expira automaticamente após **120 minutos**.
+
+O prazo é fixo no código em `MINUTOS_SESSAO = 120`, tanto no JWT emitido quanto no cookie `sessao`. A variável `TOKEN_HORAS` permanece apenas por compatibilidade com configurações antigas.
+
 ```env
-TOKEN_HORAS=8
+TOKEN_HORAS=2
 ```
 
 Aceita valores entre 1 e 168 horas.
@@ -667,7 +672,8 @@ Variáveis necessárias:
 ```env
 DATABASE_URL=postgresql+psycopg://USUARIO:SENHA@HOST/BANCO?sslmode=require
 SECRET_KEY=chave-gerada-no-servico
-TOKEN_HORAS=8
+# Compatibilidade: o prazo efetivo continua fixo em 120 minutos
+TOKEN_HORAS=2
 ORIGENS_PERMITIDAS=https://seu-front-end.onrender.com
 COOKIE_SEGURO=true
 COOKIE_SAMESITE=lax
