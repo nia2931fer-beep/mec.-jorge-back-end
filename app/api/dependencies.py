@@ -1,0 +1,104 @@
+"""Provedores de dependência: montam os objetos que as rotas usam.
+
+Concentrar a montagem aqui tem um efeito prático: a rota declara que precisa
+de um `UsuarioServico` e não sabe quantas peças existem por trás dele. Se
+amanhã o serviço passar a receber um colaborador novo, muda este módulo — e
+nenhuma rota.
+"""
+
+from typing import Annotated
+
+from fastapi import Cookie, Depends
+from sqlalchemy.orm import Session
+
+from app.core.config import obter_configuracao
+from app.core.exceptions import AcessoNegado
+from app.core.limitador import LimitadorDeTentativas
+from app.core.security import HashBcrypt, HashDeSenha
+from app.core.tokens import EmissorDeToken, TokenJWT
+from app.db.database import obter_sessao
+from app.models import Usuario
+from app.repositories import MensagemRepositorio, UsuarioRepositorio
+from app.services import AutenticacaoServico, MensagemServico, UsuarioServico
+
+# Nome do cookie que guarda o token de login.
+NOME_COOKIE_SESSAO = "sessao"
+
+# UMA instância para o processo inteiro: o limitador precisa lembrar das falhas
+# entre uma requisição e outra (os outros objetos são recriados a cada requisição).
+_limitador = LimitadorDeTentativas()
+# Outro limitador, só para os envios de contato: assim mandar mensagens
+# não gasta a cota de tentativas de login (e vice-versa).
+_limitador_mensagens = LimitadorDeTentativas()
+
+
+def obter_hasher() -> HashDeSenha:
+    """Implementação de hash usada pela aplicação.
+
+    Declarada como dependência — e não instanciada direto no serviço — para
+    poder ser substituída nos testes por uma implementação instantânea.
+    """
+    return HashBcrypt()
+
+
+def obter_limitador() -> LimitadorDeTentativas:
+    """Limitador de tentativas de login (substituível nos testes)."""
+    return _limitador
+
+
+def obter_limitador_mensagens() -> LimitadorDeTentativas:
+    """Limitador de envios do formulário de contato (substituível nos testes)."""
+    return _limitador_mensagens
+
+
+def obter_emissor_de_token() -> EmissorDeToken:
+    """Emissor do token de sessão, com a chave e a validade vindas do .env."""
+    config = obter_configuracao()
+    return TokenJWT(config.chave_secreta, config.token_horas)
+
+
+def obter_usuario_servico(
+    sessao: Session = Depends(obter_sessao),
+    hasher: HashDeSenha = Depends(obter_hasher),
+) -> UsuarioServico:
+    """Serviço de usuários, com repositório e hasher já injetados."""
+    return UsuarioServico(UsuarioRepositorio(sessao), hasher)
+
+
+def obter_autenticacao_servico(
+    sessao: Session = Depends(obter_sessao),
+    hasher: HashDeSenha = Depends(obter_hasher),
+    emissor: EmissorDeToken = Depends(obter_emissor_de_token),
+    limitador: LimitadorDeTentativas = Depends(obter_limitador),
+) -> AutenticacaoServico:
+    """Serviço de autenticação, com todos os colaboradores injetados."""
+    return AutenticacaoServico(UsuarioRepositorio(sessao), hasher, emissor, limitador)
+
+
+def obter_mensagem_servico(
+    sessao: Session = Depends(obter_sessao),
+    limitador: LimitadorDeTentativas = Depends(obter_limitador_mensagens),
+) -> MensagemServico:
+    """Serviço de mensagens de contato, com repositório e limitador injetados."""
+    return MensagemServico(MensagemRepositorio(sessao), limitador)
+
+
+def obter_usuario_logado(
+    token: Annotated[str | None, Cookie(alias=NOME_COOKIE_SESSAO)] = None,
+    servico: AutenticacaoServico = Depends(obter_autenticacao_servico),
+) -> Usuario:
+    """Quem está logado, a partir do cookie de sessão. Sem login válido = 401.
+
+    Use nas rotas que exigem login:  usuario: Annotated[Usuario, Depends(obter_usuario_logado)]
+    """
+    return servico.usuario_da_sessao(token)
+
+
+def exigir_admin(usuario: Usuario = Depends(obter_usuario_logado)) -> Usuario:
+    """Só deixa passar administrador. Sem login = 401; logado sem ser admin = 403.
+
+    Use nas rotas do painel:  usuario: Annotated[Usuario, Depends(exigir_admin)]
+    """
+    if not usuario.eh_admin:
+        raise AcessoNegado()
+    return usuario

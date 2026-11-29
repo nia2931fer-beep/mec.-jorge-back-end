@@ -1,0 +1,108 @@
+"""Exceções de domínio.
+
+O domínio nunca levanta HTTPException: ele levanta as exceções deste arquivo e o
+`main.py` as traduz em código de status (tabela STATUS_POR_ERRO).
+"""
+
+
+class ErroDeDominio(Exception):
+    """Classe base de todo erro previsto de negócio."""
+
+    mensagem = "Não foi possível concluir a operação."
+
+    def __init__(self, mensagem: str | None = None) -> None:
+        self.mensagem = mensagem or type(self).mensagem
+        super().__init__(self.mensagem)
+
+
+# ---------------------------------------------------------------------
+# Recurso inexistente — a camada HTTP traduz esta família em 404
+# ---------------------------------------------------------------------
+class RecursoNaoEncontrado(ErroDeDominio):
+    """Pediram um registro que não existe."""
+
+    mensagem = "Recurso não encontrado."
+
+
+class UsuarioNaoEncontrado(RecursoNaoEncontrado):
+    mensagem = "Usuário não encontrado."
+
+
+class MensagemNaoEncontrada(RecursoNaoEncontrado):
+    mensagem = "Mensagem não encontrada."
+
+
+# ---------------------------------------------------------------------
+# Regra de negócio violada — a camada HTTP traduz esta família em 422
+# ---------------------------------------------------------------------
+class RegraDeNegocioViolada(ErroDeDominio):
+    """A operação é compreensível, mas contraria uma regra do negócio."""
+
+    mensagem = "Operação recusada por uma regra de negócio."
+
+
+class ValorInvalido(RegraDeNegocioViolada):
+    """Valor fora do conjunto aceito por um campo do domínio."""
+
+    mensagem = "Valor inválido para o campo."
+
+
+# ---------------------------------------------------------------------
+# Conflito — a camada HTTP traduz em 409
+# ---------------------------------------------------------------------
+class EmailJaCadastrado(ErroDeDominio):
+    """RN-01: um e-mail não pode ser usado por dois usuários.
+
+    A mensagem é a mesma que o front-end já exibe hoje no cadastro.
+    """
+
+    mensagem = "Já existe uma conta com este e-mail."
+
+
+# ---------------------------------------------------------------------
+# Não autenticado — a camada HTTP traduz esta família em 401
+# ---------------------------------------------------------------------
+class NaoAutorizado(ErroDeDominio):
+    """A pessoa não provou quem é (sem login, ou login que não vale)."""
+
+    mensagem = "Você precisa entrar na sua conta."
+
+
+class CredenciaisInvalidas(NaoAutorizado):
+    """E-mail ou senha não conferem.
+
+    A mensagem é a MESMA para e-mail inexistente e para senha errada: dizer qual
+    dos dois falhou ensinaria um atacante a descobrir quais e-mails têm conta.
+    """
+
+    mensagem = "E-mail ou senha incorretos."
+
+
+class SessaoInvalida(NaoAutorizado):
+    """O cookie de sessão está ausente, vencido, adulterado ou de um usuário que não existe mais."""
+
+    mensagem = "Sua sessão expirou ou é inválida. Entre novamente."
+
+
+# ---------------------------------------------------------------------
+# Sem permissão — a camada HTTP traduz em 403
+# ---------------------------------------------------------------------
+class AcessoNegado(ErroDeDominio):
+    """A pessoa está logada, mas o papel dela não permite esta operação."""
+
+    mensagem = "Sua conta não tem permissão para acessar esta página."
+
+
+# ---------------------------------------------------------------------
+# Excesso de tentativas — a camada HTTP traduz em 429
+# ---------------------------------------------------------------------
+class MuitasTentativas(ErroDeDominio):
+    """Tentativas de login demais em pouco tempo."""
+
+    mensagem = "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo."
+
+
+class MuitosEnvios(MuitasTentativas):
+    """Mensagens de contato demais em pouco tempo (também vira 429, pois é filha de MuitasTentativas)."""
+
+    mensagem = "Você enviou muitas mensagens em pouco tempo. Aguarde alguns minutos e tente de novo."

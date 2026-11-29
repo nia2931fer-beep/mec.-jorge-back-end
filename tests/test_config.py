@@ -1,0 +1,71 @@
+"""Testes da leitura e validação das variáveis de ambiente."""
+
+import pytest
+
+from app.core.config import Configuracao, ConfiguracaoInvalida
+
+CHAVE_OK = "k" * 40
+
+
+def _config(monkeypatch, **variaveis):
+    """Monta uma Configuracao só com as variáveis informadas (limpa as demais)."""
+    for nome in ("DATABASE_URL", "SECRET_KEY", "TOKEN_HORAS", "ORIGENS_PERMITIDAS",
+                 "COOKIE_SEGURO", "COOKIE_SAMESITE"):
+        monkeypatch.delenv(nome, raising=False)
+    for nome, valor in variaveis.items():
+        monkeypatch.setenv(nome, valor)
+    return Configuracao.do_ambiente()
+
+
+def _basico(**extra):
+    return {"DATABASE_URL": "sqlite:///./x.db", "SECRET_KEY": CHAVE_OK,
+            "ORIGENS_PERMITIDAS": "http://localhost:5173", **extra}
+
+
+def test_configuracao_completa_valida(monkeypatch):
+    _config(monkeypatch, **_basico()).validar()
+
+
+def test_chave_ausente_ou_curta_recusa(monkeypatch):
+    with pytest.raises(ConfiguracaoInvalida, match="SECRET_KEY"):
+        _config(monkeypatch, **_basico(SECRET_KEY="")).validar()
+    with pytest.raises(ConfiguracaoInvalida, match="SECRET_KEY"):
+        _config(monkeypatch, **_basico(SECRET_KEY="curta")).validar()
+
+
+def test_origens_sao_limpas_e_listadas(monkeypatch):
+    cfg = _config(monkeypatch, **_basico(ORIGENS_PERMITIDAS="http://a.com/, https://b.com ,"))
+    assert cfg.origens == ("http://a.com", "https://b.com")
+
+
+def test_origem_asterisco_ou_vazia_recusa(monkeypatch):
+    with pytest.raises(ConfiguracaoInvalida, match="ORIGENS_PERMITIDAS"):
+        _config(monkeypatch, **_basico(ORIGENS_PERMITIDAS="*")).validar()
+    with pytest.raises(ConfiguracaoInvalida, match="ORIGENS_PERMITIDAS"):
+        _config(monkeypatch, **_basico(ORIGENS_PERMITIDAS="")).validar()
+
+
+def test_samesite_none_exige_cookie_seguro(monkeypatch):
+    with pytest.raises(ConfiguracaoInvalida, match="COOKIE_SEGURO"):
+        _config(monkeypatch, **_basico(COOKIE_SAMESITE="none")).validar()
+    _config(monkeypatch, **_basico(COOKIE_SAMESITE="none", COOKIE_SEGURO="true")).validar()
+
+
+def test_samesite_invalido_recusa(monkeypatch):
+    with pytest.raises(ConfiguracaoInvalida, match="COOKIE_SAMESITE"):
+        _config(monkeypatch, **_basico(COOKIE_SAMESITE="talvez")).validar()
+
+
+def test_token_horas_precisa_ser_numero_entre_1_e_168(monkeypatch):
+    with pytest.raises(ConfiguracaoInvalida, match="TOKEN_HORAS"):
+        _config(monkeypatch, **_basico(TOKEN_HORAS="muitas"))
+    with pytest.raises(ConfiguracaoInvalida, match="TOKEN_HORAS"):
+        _config(monkeypatch, **_basico(TOKEN_HORAS="0")).validar()
+    with pytest.raises(ConfiguracaoInvalida, match="TOKEN_HORAS"):
+        _config(monkeypatch, **_basico(TOKEN_HORAS="999")).validar()
+    assert _config(monkeypatch, **_basico()).token_horas == 8  # padrão
+
+
+def test_banco_ausente_recusa(monkeypatch):
+    with pytest.raises(ConfiguracaoInvalida, match="DATABASE_URL"):
+        _config(monkeypatch, SECRET_KEY=CHAVE_OK, ORIGENS_PERMITIDAS="http://a.com").validar()
