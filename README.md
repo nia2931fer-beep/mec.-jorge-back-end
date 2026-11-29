@@ -1,0 +1,685 @@
+# Todo List API
+
+API backend desenvolvida em Python com FastAPI para cadastro de usuários, autenticação por cookie/JWT, controle de acesso por função e recebimento de mensagens de contato.
+
+Esta documentação descreve o estado atual do projeto: **versão 0.6.0**.
+
+## Tecnologias
+
+- Python 3.12
+- FastAPI
+- Uvicorn
+- SQLAlchemy 2
+- SQLite para desenvolvimento local
+- PostgreSQL com `psycopg` para produção
+- Pydantic
+- bcrypt para hash de senhas
+- PyJWT para tokens de sessão
+- pytest e httpx para testes
+- python-dotenv para carregar o arquivo `.env`
+
+## Funcionalidades
+
+- Cadastro público de usuários com papel `client`.
+- Validação de nome, e-mail e senha em português.
+- E-mail único, armazenado de forma normalizada.
+- Senhas protegidas com bcrypt.
+- Login por e-mail e senha.
+- Sessão registrada em cookie HTTP-only.
+- Perfil do usuário logado em `/auth/me`.
+- Logout em `/auth/logout`.
+- Usuários com os papéis `client` e `admin`.
+- Acesso administrativo protegido em `/admin/status`.
+- Criação de administradores somente por script no servidor.
+- Proteção contra tentativas excessivas de login.
+- Mensagens públicas de contato enviadas por formulário.
+- Painel administrativo para listar, contar, marcar como lida e apagar mensagens.
+- Proteção contra CAPTCHA/honey pot de formulários.
+- Lembretes automáticos por e-mail para mensagens com serviço agendado.
+- Cancelamento público de lembretes por token assinado e vencível.
+- Envio por SMTP ou impressão segura no terminal para desenvolvimento.
+- Respostas de erro em português.
+- Documentação interativa em `/docs`.
+
+## Estrutura do projeto
+
+```text
+.
+|-- app/
+|   |-- api/
+|   |   |-- dependencies.py       Dependencias usadas pelas rotas
+|   |   `-- routers/              Endpoints HTTP organizados por assunto
+|   |       |-- admin.py
+|   |       |-- autenticacao.py
+|   |       |-- mensagens.py
+|   |       `-- usuarios.py
+|   |-- core/
+|   |   |-- config.py             Leitura e validacao do .env
+|   |   |-- exceptions.py         Erros do dominio
+|   |   |-- limitador.py          Limite de tentativas de login
+|   |   |-- papeis.py             Papeis client e admin
+|   |   |-- security.py           Hash e verificacao de senhas
+|   |   `-- tokens.py             Criacao e leitura de JWT
+|   |-- db/
+|   |   `-- database.py           Conexao e sessao do banco
+|   |-- models/                   Entidades SQLAlchemy
+|   |-- repositories/             Consultas e persistencia
+|   |-- schemas/                  Contratos Pydantic de entrada e saida
+|   |-- services/                 Regras de negocio
+|   `-- main.py                   Criacao da API e registro das rotas
+|-- frontend-ajustes/             Ajustes de exemplo para o front-end
+|-- scripts/
+|   `-- criar_admin.py            Script seguro para criar administradores
+|-- tests/                        Testes automaticos
+|-- .env                         Configuracao local; nao deve ir ao Git
+|-- .env.example                 Modelo de configuracao
+|-- requirements.txt              Dependencias fixadas
+`-- pytest.ini                    Configuracao do pytest
+```
+
+## Arquitetura
+
+O projeto segue uma separacao em camadas:
+
+```text
+Cliente HTTP
+    -> router
+    -> schema Pydantic
+    -> service
+    -> repository
+    -> model SQLAlchemy
+    -> banco de dados
+```
+
+- **Router:** recebe a requisicao HTTP e chama o serviço. Não implementa regras de negocio.
+- **Schema:** valida e transforma dados enviados ou enviados pela API.
+- **Service:** decide o que fazer e aplica as regras de negocio.
+- **Repository:** lê e grava entidades no banco.
+- **Model:** representa a tabela no ORM SQLAlchemy.
+- **Core:** contém configuração, exceções, segurança, papéis e limitação.
+
+Os erros de dominio não usam `HTTPException`. Eles são levantados pelas classes de `app/core/exceptions.py` e convertidos em status HTTP pelo `app/main.py`.
+
+## Pré-requisitos
+
+- Windows
+- Python 3.12
+- Ambiente virtual `venv` dentro do projeto
+- Um servidor front-end opcional em `http://localhost:5173`
+
+## Instalação no Windows
+
+Na raiz do projeto, onde está o arquivo `requirements.txt`, execute:
+
+```powershell
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Para ativar o ambiente virtual no PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+Quando ativado, o terminal deve mostrar algo como:
+
+```text
+(venv) PS C:\...
+```
+
+## Configuração
+
+Copie o modelo para o arquivo local:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+O arquivo `.env` não deve ser enviado ao Git.
+
+### Banco SQLite
+
+Para desenvolvimento local:
+
+```env
+DATABASE_URL=sqlite:///./todo_list.db
+```
+
+O SQLAlchemy cria o arquivo do banco na primeira inicialização ou durante `criar_tabelas()`.
+
+### Banco PostgreSQL
+
+Para PostgreSQL no Render ou em outro serviço:
+
+```env
+DATABASE_URL=postgresql+psycopg://USUARIO:SENHA@HOST/BANCO?sslmode=require
+```
+
+Troque `USUARIO`, `SENHA`, `HOST` e `BANCO` pelos dados reais da conexão.
+
+### Chave secreta
+
+A chave é usada para assinar os tokens JWT:
+
+```env
+SECRET_KEY=sua-chave-com-mais-de-32-caracteres
+```
+
+Gere uma chave segura com:
+
+```powershell
+.\venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Cole o resultado em `SECRET_KEY=`. Mudar a chave invalida todas as sessões existentes.
+
+### Tempo do login
+
+```env
+TOKEN_HORAS=8
+```
+
+Aceita valores entre 1 e 168 horas.
+
+### CORS
+
+Liste os endereços dos front-ends separados por vírgula, sem barra no final:
+
+```env
+ORIGENS_PERMITIDAS=http://localhost:5173
+```
+
+Com mais de um endereço:
+
+```env
+ORIGENS_PERMITIDAS=http://localhost:5173,https://meu-site.example.com
+```
+
+O valor `*` não é permitido no login por cookie.
+
+### Cookie
+
+Ambiente local em HTTP:
+
+```env
+COOKIE_SEGURO=false
+COOKIE_SAMESITE=lax
+```
+
+Ambiente HTTPS em produção:
+
+```env
+COOKIE_SEGURO=true
+COOKIE_SAMESITE=lax
+```
+
+Se front-end e API estiverem em domínios completamente diferentes:
+
+```env
+COOKIE_SEGURO=true
+COOKIE_SAMESITE=none
+```
+
+`SameSite=None` exige HTTPS. Quando o cookie cruza domínios, operações que alterem dados devem avaliar proteção contra CSRF.
+
+## Executando a API
+
+Na raiz do projeto:
+
+```powershell
+.\venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+Endpoints principais:
+
+- API: http://localhost:8000
+- Documentação Swagger: http://localhost:8000/docs
+- Esquema OpenAPI: http://localhost:8000/openapi.json
+
+## Banco de dados
+
+Na subida da aplicação, `criar_tabelas()` cria as tabelas ainda inexistentes.
+
+Atenção: essa função não altera tabelas já existentes. Em mudança de estrutura, como a coluna `papel`, o banco antigo precisa ser migrado ou recriado.
+
+### Recriar banco SQLite
+
+Para desenvolvimento e dados locais descartáveis:
+
+```powershell
+Remove-Item .\todo_list.db -ErrorAction SilentlyContinue
+```
+
+Depois reinicie a API. Isso apaga todos os usuários e mensagens locais.
+
+### PostgreSQL
+
+Se uma tabela `usuarios` já existir sem a coluna `papel`, execute uma vez no banco:
+
+```sql
+ALTER TABLE usuarios
+ADD COLUMN papel VARCHAR(20) NOT NULL DEFAULT 'client';
+```
+
+## Cadastro de usuários
+
+Endpoint:
+
+```text
+POST /usuarios
+```
+
+Exemplo de JSON:
+
+```json
+{
+  "nome": "Ana Silva",
+  "email": "ana@exemplo.com",
+  "senha": "senha123"
+}
+```
+
+Regras:
+
+- Nome não pode ficar vazio.
+- E-mail precisa ser válido e é único.
+- Senha precisa respeitar o tamanho definido pelo schema.
+- Não é possível informar `papel` no cadastro público.
+- Usuários criados por `/usuarios` recebem `client`.
+
+A senha não fica armazenada em texto puro. O bcrypt gera um hash que é gravado no banco.
+
+## Autenticação
+
+### Login
+
+Endpoint:
+
+```text
+POST /auth/login
+```
+
+Exemplo:
+
+```json
+{
+  "email": "ana@exemplo.com",
+  "senha": "senha123"
+}
+```
+
+Em caso correto:
+
+- A API retorna o usuário.
+- A API cria um JWT com HS256.
+- O JWT é enviado no cookie `sessao`.
+- O cookie usa `HttpOnly`, impedindo leitura por JavaScript.
+- `Secure` e `SameSite` seguem o `.env`.
+
+E-mail inexistente e senha incorreta recebem a mesma mensagem. Isso evita revelar quais e-mails têm conta.
+
+### Usuário atual
+
+Endpoint:
+
+```text
+GET /auth/me
+```
+
+Lê o usuário novamente no banco. Então, alterações de papel ou exclusão da conta passam a valer imediatamente.
+
+Sem cookie válido: **401**.
+
+### Logout
+
+Endpoint:
+
+```text
+POST /auth/logout
+```
+
+Apaga o cookie `sessao`.
+
+## Papéis e autorização
+
+### Cliente
+
+Pode:
+
+- Cadastrar uma conta.
+- Fazer login e logout.
+- Consultar o próprio usuário em `/auth/me`.
+- Enviar mensagens públicas.
+
+### Administrador
+
+Pode executar todas as permissões de cliente e acessar:
+
+- `/admin/status`
+- Listagem de mensagens.
+- Contagem de mensagens não lidas.
+- Marcação de mensagem como lida.
+- Exclusão de mensagens.
+
+Numa conta sem login: **401**.
+
+Numa conta logada com papel `client`: **403**.
+
+## Criar administrador
+
+Administradores não são criados por uma rota pública. Use o script no terminal:
+
+```powershell
+.\venv\Scripts\python.exe -m scripts.criar_admin
+```
+
+O script pede:
+
+1. Nome do administrador.
+2. E-mail.
+3. Senha.
+4. Confirmação da senha.
+
+A senha não aparece na tela e não fica gravada em arquivo.
+
+Para promover uma conta já cadastrada diretamente no banco SQLite ou PostgreSQL:
+
+```sql
+UPDATE usuarios
+SET papel = 'admin'
+WHERE email = 'admin@exemplo.com';
+```
+
+Depois faça login novamente para criar uma nova sessão.
+
+## Mensagens de contato
+
+### Envio público
+
+Endpoint:
+
+```text
+POST /mensagens
+```
+
+Exemplo:
+
+```json
+{
+  "nome": "Maria Souza",
+  "telefone": "31999999999",
+  "texto": "Gostaria de receber mais informações.",
+  "website": ""
+}
+```
+
+O campo `website` funciona como honey pot. Quando preenchido por um robô, a API responde como sucesso, mas não grava a mensagem.
+
+O envio também aplica um limite de tentativas por endereço de origem.
+
+### Listar mensagens
+
+Somente administrador:
+
+```text
+GET /mensagens?lida=false&pagina=1&por_pagina=20
+```
+
+Retorna:
+
+- Lista de mensagens.
+- Total de mensagens.
+- Página atual.
+- Quantidade por página.
+
+### Contar mensagens não lidas
+
+Somente administrador:
+
+```text
+GET /mensagens/nao-lidas
+```
+
+### Marcar como lida
+
+Somente administrador:
+
+```text
+PATCH /mensagens/{mensagem_id}/lida
+```
+
+### Apagar mensagem
+
+Somente administrador:
+
+```text
+DELETE /mensagens/{mensagem_id}
+```
+
+A resposta é **204 No Content**.
+
+## Limite de tentativas
+
+O limitador protege o login contra força bruta:
+
+- Até 5 falhas por e-mail em 15 minutos.
+- Até 20 falhas por endereço de origem em 15 minutos.
+- Um login correto limpa o contador da conta.
+
+Ao exceder o limite:
+
+- Status HTTP 429.
+- Mensagem para aguardar alguns minutos.
+
+O limitador atual usa memória do processo. Funciona com um único processo ou servidor. Para várias instâncias, a recomendação é usar Redis ou outro armazenamento compartilhado.
+
+## Lembretes por e-mail
+
+### O que é lembrete
+
+Uma mensagem de contato pode informar qual serviço o cliente solicitou e em qual prazo precisa receber o próximo lembrete. O Dia 6 acrescenta uma regra pura que calcula quais pedidos venceram sem misturar essa regra com banco de dados ou envio de e-mail.
+
+### Campos da mensagem
+
+Os dados de lembrete incluem:
+
+- Serviço solicitado.
+- E-mail de contato.
+- Data do último pedido ou lembrete enviado.
+- Mês previsto para o próximo lembrete.
+- Uma flag indicando se os lembretes estão ativos para aquele cliente.
+
+O script `scripts/enviar_lembretes.py` percorre as mensagens elegíveis uma vez por dia.
+
+### Executar o envio diário
+
+```powershell
+.\venv\Scripts\python.exe -m scripts.enviar_lembretes
+```
+
+A execução:
+
+1. Obtém todas as mensagens elegíveis.
+2. Aplica a regra de vencimento.
+3. Monta o assunto e o texto do e-mail.
+4. Envia pelo SMTP configurado ou imprime no terminal.
+5. Registra que o lembrete foi enviado.
+6. Conta falhas separadamente, permitindo tentativa futura.
+
+Uma falha em um e-mail não impede o envio dos demais.
+
+### Envio real por SMTP
+
+Configure no `.env`:
+
+```env
+SMTP_HOST=smtp.seu-provedor.com
+SMTP_PORTA=587
+SMTP_USUARIO=seu_usuario
+SMTP_SENHA=sua_senha
+EMAIL_REMETENTE="Mecânico Jorge <contato@seudominio.com>"
+URL_DO_SITE=http://localhost:5173
+```
+
+Sem `SMTP_HOST`, o sistema usa o enviador de console e não tenta acessar um servidor SMTP.
+
+### Cancelar lembretes
+
+Cada e-mail contém um link no formato:
+
+```text
+http://localhost:5173/cancelar-lembretes?token=TOKEN_ASSINADO
+```
+
+O front-end abre uma página de confirmação e envia o token pelo endpoint público:
+
+```text
+POST /lembretes/cancelar
+```
+
+Corpo:
+
+```json
+{
+  "token": "TOKEN_ASSINADO"
+}
+```
+
+O token:
+
+- É assinado pela chave `SECRET_KEY`.
+- Contém o e-mail de destino.
+- Possui data de vencimento.
+- Não pode ser alterado sem invalidar a assinatura.
+
+Token falso, adulterado ou vencido gera `400 Bad Request`.
+
+É seguro repetir o cancelamento: o e-mail já desativado continua recebendo uma resposta de sucesso sem outro efeito no banco.
+
+A cancelação usa `POST`, não `GET`, porque mecanismos de segurança podem abrir links por conta própria. O clique no link abre o front-end, e somente o botão da página confirma o cancelamento.
+
+## Status HTTP utilizados
+
+| Status | Significado |
+|---|---|
+| 200 | Operação concluída |
+| 201 | Cadastro ou mensagem criado |
+| 204 | Operação concluída sem corpo de resposta |
+| 400 | Erro geral de dominio |
+| 401 | Login necessário ou sessão invalida |
+| 403 | Usuário logado sem permissão |
+| 404 | Recurso não encontrado |
+| 409 | E-mail já cadastrado |
+| 422 | Dados inválidos |
+| 429 | Muitas tentativas em pouco tempo |
+
+## Testes
+
+Executar toda a suíte:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest -q
+```
+
+Os testes cobrem:
+
+- Cadastro e autenticação.
+- Tokens JWT.
+- Configuração do `.env`.
+- Limite de tentativas.
+- Mensagens públicas e administrativas.
+- Status 401, 403 e 429.
+- Cookies de sessão.
+- CORS.
+- Regras de vencimento dos lembretes.
+- Token de cancelamento assinado.
+- Envio de e-mail por SMTP e console.
+- Rota pública de cancelamento.
+
+O projeto atual registra 105 testes aprovados no ambiente configurado.
+
+## Scripts úteis
+
+Gerar chave secreta:
+
+```powershell
+.\venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Criar administrador:
+
+```powershell
+.\venv\Scripts\python.exe -m scripts.criar_admin
+```
+
+Iniciar servidor:
+
+```powershell
+.\venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+Executar testes:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest -q
+```
+
+## Front-end
+
+A pasta `frontend-ajustes/` contém exemplos de integração:
+
+- `AuthContext.jsx`
+- `authService.js`
+- `api.js`
+
+Consulte `frontend-ajustes/LEIAME-FRONT.md` para instruções detalhadas.
+
+O front-end usa os papéis:
+
+- `client`
+- `admin`
+
+A API devolve o papel no campo `papel`.
+
+## Segurança
+
+- Senhas nunca são devolvidas pela API.
+- Senhas são armazenadas somente como hash bcrypt.
+- Sessão usa cookie HTTP-only.
+- Token JWT é assinado com uma chave secreta.
+- Apenas o algoritmo HS256 é aceito.
+- Usuários são consultados no banco em cada requisição autenticada.
+- A API valida a configuração obrigatória antes de iniciar.
+- CORS aceita apenas origens configuradas.
+- Administradores não podem ser criados pela rota pública.
+- `.env` e banco local não devem ser enviados ao repositório.
+
+## Implantação no Render
+
+Comando de início recomendado:
+
+```text
+uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+```
+
+Variáveis necessárias:
+
+```env
+DATABASE_URL=postgresql+psycopg://USUARIO:SENHA@HOST/BANCO?sslmode=require
+SECRET_KEY=chave-gerada-no-servico
+TOKEN_HORAS=8
+ORIGENS_PERMITIDAS=https://seu-front-end.onrender.com
+COOKIE_SEGURO=true
+COOKIE_SAMESITE=lax
+```
+
+Em execução local, não use `COOKIE_SEGURO=true` com HTTP.
+
+## Limitações atuais
+
+- Não existe recuperação de senha.
+- Não existe troca de senha.
+- Não existe confirmação por e-mail.
+- Não existe logout de todos os dispositivos.
+- Não existe armazenamento distribuído para o limitador.
+- O SQLite é adequado para desenvolvimento e não para grandes cargas concorrentes.
