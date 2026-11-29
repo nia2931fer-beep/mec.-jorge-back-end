@@ -5,6 +5,7 @@ da API não estiver instalada, o arquivo inteiro é pulado em vez de dar erro.
 """
 
 import pytest
+import jwt
 
 pytest.importorskip("fastapi")
 pytest.importorskip("sqlalchemy")
@@ -31,6 +32,27 @@ def test_cadastro_devolve_papel_cliente_e_nunca_a_senha(cliente):
     assert "senha" not in usuario and "senhaHash" not in usuario and "senha_hash" not in usuario
 
 
+def test_cadastro_cria_sessao_valida_por_120_minutos(cliente):
+    resposta = cliente.post(
+        "/usuarios",
+        json={"nome": "Novo Usuario", "email": "novo@exemplo.com", "senha": SENHA},
+    )
+
+    assert resposta.status_code == 201
+    cookie = resposta.headers["set-cookie"]
+    assert "sessao=" in cookie
+    assert "httponly" in cookie.lower()
+    assert "max-age=7200" in cookie.lower()
+
+    token = cliente.cookies.get("sessao")
+    dados = jwt.decode(token, CHAVE_DE_TESTE, algorithms=["HS256"])
+    assert dados["exp"] - dados["iat"] == 120 * 60
+
+    resposta_me = cliente.get("/auth/me")
+    assert resposta_me.status_code == 200
+    assert resposta_me.json()["email"] == "novo@exemplo.com"
+
+
 def test_cadastro_ignora_papel_enviado_no_corpo(cliente):
     """Ninguém vira admin pedindo pela internet."""
     resposta = cliente.post(
@@ -52,6 +74,18 @@ def test_login_correto_grava_cookie_seguro_e_devolve_usuario(cliente):
     assert "httponly" in cookie
     assert "samesite=lax" in cookie
     assert resposta.headers["cache-control"] == "no-store"
+
+
+def test_login_cookie_tambem_expira_em_120_minutos(cliente):
+    cadastrar(cliente)
+    resposta = entrar(cliente)
+
+    assert resposta.status_code == 200
+    assert "max-age=7200" in resposta.headers["set-cookie"].lower()
+
+    token = cliente.cookies.get("sessao")
+    dados = jwt.decode(token, CHAVE_DE_TESTE, algorithms=["HS256"])
+    assert dados["exp"] - dados["iat"] == 120 * 60
 
 
 def test_login_normaliza_o_email(cliente):

@@ -15,6 +15,7 @@ from app.api.dependencies import (
     obter_usuario_logado,
 )
 from app.core.config import obter_configuracao
+from app.core.tokens import MINUTOS_SESSAO
 from app.models import Usuario
 from app.schemas import LoginIn, UsuarioOut
 from app.services import AutenticacaoServico
@@ -28,7 +29,7 @@ def _gravar_cookie(response: Response, token: str) -> None:
     response.set_cookie(
         key=NOME_COOKIE_SESSAO,
         value=token,
-        max_age=config.token_horas * 3600,  # o navegador descarta o cookie quando o token vence
+        max_age=MINUTOS_SESSAO * 60,  # o navegador descarta o cookie após 120 minutos
         httponly=True,  # invisível para o JavaScript da página
         secure=config.cookie_seguro,  # true em produção: só viaja por HTTPS
         samesite=config.politica_samesite,

@@ -17,6 +17,10 @@ from app.core.datas import agora_utc
 # declara (ataque clássico: token com "alg: none", sem assinatura nenhuma).
 ALGORITMO = "HS256"
 
+# Sessão de acesso: o token e o cookie vencem juntos após 120 minutos.
+# Mantemos o prazo em minutos para evitar ambiguidades entre horas e minutos.
+MINUTOS_SESSAO = 120
+
 
 class EmissorDeToken(ABC):
     """Contrato de emissão e validação do token de sessão."""

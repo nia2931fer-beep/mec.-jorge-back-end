@@ -12,7 +12,8 @@ os.environ["SECRET_KEY"] = "chave-de-teste-" + "x" * 40
 os.environ["ORIGENS_PERMITIDAS"] = "http://localhost:5173"
 os.environ["COOKIE_SEGURO"] = "false"
 os.environ["COOKIE_SAMESITE"] = "lax"
-os.environ["TOKEN_HORAS"] = "8"
+# Compatibilidade com o nome antigo da variável; a aplicação usa 120 minutos fixos.
+os.environ["TOKEN_HORAS"] = "2"
 
 CHAVE_DE_TESTE = os.environ["SECRET_KEY"]
 

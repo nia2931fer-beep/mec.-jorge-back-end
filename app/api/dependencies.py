@@ -17,7 +17,7 @@ from app.core.exceptions import AcessoNegado
 from app.core.envio_email import criar_enviador
 from app.core.limitador import LimitadorDeTentativas
 from app.core.security import HashBcrypt, HashDeSenha
-from app.core.tokens import EmissorDeToken, TokenJWT
+from app.core.tokens import MINUTOS_SESSAO, EmissorDeToken, TokenJWT
 from app.db.database import obter_sessao
 from app.models import Usuario
 from app.repositories import MensagemRepositorio, UsuarioRepositorio
@@ -54,9 +54,9 @@ def obter_limitador_mensagens() -> LimitadorDeTentativas:
 
 
 def obter_emissor_de_token() -> EmissorDeToken:
-    """Emissor do token de sessão, com a chave e a validade vindas do .env."""
+    """Emissor do token de sessão com validade fixa de 120 minutos."""
     config = obter_configuracao()
-    return TokenJWT(config.chave_secreta, config.token_horas)
+    return TokenJWT(config.chave_secreta, MINUTOS_SESSAO / 60)
 
 
 def obter_usuario_servico(
