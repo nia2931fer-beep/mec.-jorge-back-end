@@ -7,11 +7,14 @@ mesmo serviço funcionaria em um programa de terminal.
 """
 
 from app.services.autenticacao import AutenticacaoServico
+from app.services.lembrete import LembreteServico, ResultadoDoEnvio
 from app.services.mensagem import MensagemServico
 from app.services.usuario import UsuarioServico
 
 __all__ = [
     "AutenticacaoServico",
+    "LembreteServico",
     "MensagemServico",
+    "ResultadoDoEnvio",
     "UsuarioServico",
 ]

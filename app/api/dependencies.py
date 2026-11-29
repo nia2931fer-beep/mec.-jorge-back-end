@@ -11,15 +11,17 @@ from typing import Annotated
 from fastapi import Cookie, Depends
 from sqlalchemy.orm import Session
 
+from app.core.cancelamento import TokenDeCancelamento
 from app.core.config import obter_configuracao
 from app.core.exceptions import AcessoNegado
+from app.core.envio_email import criar_enviador
 from app.core.limitador import LimitadorDeTentativas
 from app.core.security import HashBcrypt, HashDeSenha
 from app.core.tokens import EmissorDeToken, TokenJWT
 from app.db.database import obter_sessao
 from app.models import Usuario
 from app.repositories import MensagemRepositorio, UsuarioRepositorio
-from app.services import AutenticacaoServico, MensagemServico, UsuarioServico
+from app.services import AutenticacaoServico, LembreteServico, MensagemServico, UsuarioServico
 
 # Nome do cookie que guarda o token de login.
 NOME_COOKIE_SESSAO = "sessao"
@@ -81,6 +83,17 @@ def obter_mensagem_servico(
 ) -> MensagemServico:
     """Serviço de mensagens de contato, com repositório e limitador injetados."""
     return MensagemServico(MensagemRepositorio(sessao), limitador)
+
+
+def obter_lembrete_servico(sessao: Session = Depends(obter_sessao)) -> LembreteServico:
+    """Serviço de lembretes, com repositório, enviador de e-mail e token de cancelamento."""
+    config = obter_configuracao()
+    return LembreteServico(
+        MensagemRepositorio(sessao),
+        criar_enviador(config),
+        TokenDeCancelamento(config.chave_secreta),
+        config.url_do_site,
+    )
 
 
 def obter_usuario_logado(

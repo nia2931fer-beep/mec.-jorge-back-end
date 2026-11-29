@@ -4,7 +4,5 @@ __pycache__/
 *.pyc
 .vscode/
 *.db
-.pytest_cache/
-.env
-.env.*
-!.env.example
+# Banco SQLite local criado com nome específico pelo ambiente atual.
+mec.jorge backend

@@ -106,3 +106,18 @@ class MuitosEnvios(MuitasTentativas):
     """Mensagens de contato demais em pouco tempo (também vira 429, pois é filha de MuitasTentativas)."""
 
     mensagem = "Você enviou muitas mensagens em pouco tempo. Aguarde alguns minutos e tente de novo."
+
+
+# ---------------------------------------------------------------------
+# Lembretes por e-mail (Dia 6)
+# ---------------------------------------------------------------------
+class LinkDeCancelamentoInvalido(ErroDeDominio):
+    """O link de cancelar lembretes está adulterado ou venceu (vira 400, a família geral)."""
+
+    mensagem = "Este link de cancelamento é inválido ou expirou."
+
+
+class EmailNaoEnviado(ErroDeDominio):
+    """O provedor de e-mail recusou ou não respondeu. Quem envia lembretes tenta de novo no dia seguinte."""
+
+    mensagem = "Não foi possível enviar o e-mail."

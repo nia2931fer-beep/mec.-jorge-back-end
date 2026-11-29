@@ -2,6 +2,7 @@
 
 from pydantic import Field
 
+from app.core.servicos import Servico
 from app.schemas.base import DataHoraUTC, EsquemaDeEntrada, EsquemaDeSaida
 
 
@@ -18,6 +19,10 @@ class MensagemCreate(EsquemaDeEntrada):
     # ARMADILHA ANTI-ROBÔ: o site manda este campo escondido e vazio. Pessoa nunca
     # o preenche; robô que preenche todos os campos entrega a si mesmo.
     website: str = Field(default="", max_length=200)
+    # Lembretes (Dia 6): tudo opcional. O formato do e-mail é conferido na entidade.
+    email: str | None = Field(default=None, max_length=180)
+    servico: Servico | None = None  # um dos códigos de app/core/servicos.py
+    aceita_lembretes: bool = False
 
 
 class MensagemRecebida(EsquemaDeSaida):
@@ -35,6 +40,9 @@ class MensagemOut(EsquemaDeSaida):
     texto: str
     lida: bool
     criado_em: DataHoraUTC
+    email: str | None
+    servico: str | None
+    aceita_lembretes: bool
 
 
 class PaginaDeMensagens(EsquemaDeSaida):

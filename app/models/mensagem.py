@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from datetime import datetime
 from string import digits
 
 from sqlalchemy import Boolean, Column, DateTime, Integer, String, Text, false
@@ -9,12 +11,18 @@ from sqlalchemy.orm import validates
 
 from app.core.datas import agora_utc
 from app.core.exceptions import ValorInvalido
+from app.core.servicos import Servico
 from app.db.database import Base
 
 TAMANHO_MINIMO_NOME = 2
 TAMANHO_MAXIMO_NOME = 120
 TAMANHO_MINIMO_TEXTO = 5
 TAMANHO_MAXIMO_TEXTO = 2000
+TAMANHO_MAXIMO_EMAIL = 180  # o mesmo limite do e-mail do Usuario
+
+# Formato mínimo de e-mail: algo@algo.algo, sem espaços. (A prova de verdade é o
+# e-mail chegar; isto só barra erro de digitação óbvio.)
+PADRAO_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class Mensagem(Base):
@@ -31,11 +39,37 @@ class Mensagem(Base):
     lida = Column(Boolean, nullable=False, default=False, server_default=false(), index=True)
     criado_em = Column(DateTime(timezone=True), nullable=False, default=agora_utc, index=True)
 
-    def __init__(self, *, nome: str, telefone: str, texto: str) -> None:
+    # --- Lembretes por e-mail (Dia 6). Todos opcionais: o formulário antigo continua valendo. ---
+    email = Column(String(TAMANHO_MAXIMO_EMAIL), nullable=True, index=True)
+    # Código do serviço pedido (ver app/core/servicos.py), ex.: "troca_de_oleo".
+    servico = Column(String(30), nullable=True)
+    # O cliente marcou "Quero receber lembretes"? Sem isso, nenhum e-mail é enviado.
+    aceita_lembretes = Column(Boolean, nullable=False, default=False, server_default=false())
+    # Quando o lembrete deste pedido foi enviado (None = ainda não). Evita repetir o e-mail.
+    lembrete_enviado_em = Column(DateTime(timezone=True), nullable=True)
+
+    def __init__(
+        self,
+        *,
+        nome: str,
+        telefone: str,
+        texto: str,
+        email: str | None = None,
+        servico: Servico | str | None = None,
+        aceita_lembretes: bool = False,
+    ) -> None:
         """Cria uma mensagem nova (não lida). Os validadores abaixo rodam em cada atribuição."""
         self.nome = nome
         self.telefone = telefone
         self.texto = texto
+        self.email = email
+        self.servico = servico
+        self.aceita_lembretes = bool(aceita_lembretes)
+        # Regra que envolve dois campos: não dá para guardar num @validates de um só.
+        if self.aceita_lembretes and not self.email:
+            raise ValorInvalido("Para receber lembretes, informe seu e-mail.")
+        if self.aceita_lembretes and not self.servico:
+            raise ValorInvalido("Para receber lembretes, escolha o serviço.")
 
     @staticmethod
     def normalizar_telefone(telefone: str) -> str:
@@ -54,6 +88,10 @@ class Mensagem(Base):
     def marcar_como_lida(self) -> None:
         """Marca a mensagem como lida."""
         self.lida = True
+
+    def registrar_lembrete_enviado(self, quando: datetime) -> None:
+        """Anota que o lembrete deste pedido já foi enviado (para não repetir)."""
+        self.lembrete_enviado_em = quando
 
     @validates("nome")
     def _validar_nome(self, _campo: str, valor: str) -> str:
@@ -77,6 +115,24 @@ class Mensagem(Base):
         if len(texto) > TAMANHO_MAXIMO_TEXTO:
             raise ValorInvalido(f"A mensagem pode ter no máximo {TAMANHO_MAXIMO_TEXTO} caracteres.")
         return texto
+
+    @validates("email")
+    def _validar_email(self, _campo: str, valor: str | None) -> str | None:
+        email = (valor or "").strip().lower()
+        if not email:
+            return None  # e-mail é opcional
+        if len(email) > TAMANHO_MAXIMO_EMAIL or not PADRAO_EMAIL.match(email):
+            raise ValorInvalido("Informe um e-mail válido.")
+        return email
+
+    @validates("servico")
+    def _validar_servico(self, _campo: str, valor: Servico | str | None) -> str | None:
+        if valor is None or valor == "":
+            return None
+        try:
+            return Servico(valor).value  # aceita o Enum ou o texto do banco
+        except ValueError:
+            raise ValorInvalido("Escolha um serviço da lista.") from None
 
     def __repr__(self) -> str:
         return f"<Mensagem id={self.id} nome={self.nome!r} lida={self.lida}>"

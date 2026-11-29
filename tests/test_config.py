@@ -69,3 +69,30 @@ def test_token_horas_precisa_ser_numero_entre_1_e_168(monkeypatch):
 def test_banco_ausente_recusa(monkeypatch):
     with pytest.raises(ConfiguracaoInvalida, match="DATABASE_URL"):
         _config(monkeypatch, SECRET_KEY=CHAVE_OK, ORIGENS_PERMITIDAS="http://a.com").validar()
+
+
+# ------------------------- e-mail dos lembretes (Dia 6) -------------------------
+def _sem_smtp(monkeypatch):
+    for nome in ("SMTP_HOST", "SMTP_PORTA", "SMTP_USUARIO", "SMTP_SENHA", "EMAIL_REMETENTE", "SITE_URL"):
+        monkeypatch.delenv(nome, raising=False)
+
+
+def test_sem_smtp_a_configuracao_continua_valida(monkeypatch):
+    _sem_smtp(monkeypatch)
+    cfg = _config(monkeypatch, **_basico())
+    cfg.validar()
+    assert cfg.smtp_host == "" and cfg.url_do_site == "http://localhost:5173"
+
+
+def test_site_url_perde_a_barra_final_e_exige_http(monkeypatch):
+    _sem_smtp(monkeypatch)
+    assert _config(monkeypatch, **_basico(SITE_URL="https://site.com/")).url_do_site == "https://site.com"
+    with pytest.raises(ConfiguracaoInvalida, match="SITE_URL"):
+        _config(monkeypatch, **_basico(SITE_URL="site.com")).validar()
+
+
+def test_smtp_sem_remetente_recusa(monkeypatch):
+    _sem_smtp(monkeypatch)
+    with pytest.raises(ConfiguracaoInvalida, match="EMAIL_REMETENTE"):
+        _config(monkeypatch, **_basico(SMTP_HOST="smtp.x.com")).validar()
+    _config(monkeypatch, **_basico(SMTP_HOST="smtp.x.com", EMAIL_REMETENTE="j@x.com")).validar()

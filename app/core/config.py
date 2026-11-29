@@ -45,6 +45,13 @@ class Configuracao:
     origens_permitidas: tuple[str, ...] = ()
     cookie_seguro: bool = False
     cookie_samesite: str = "lax"
+    # E-mail dos lembretes (Dia 6). SMTP_HOST vazio = e-mails só aparecem no terminal.
+    smtp_host: str = ""
+    smtp_porta: int = 587
+    smtp_usuario: str = ""
+    smtp_senha: str = ""
+    email_remetente: str = ""
+    site_url: str = "http://localhost:5173"
 
     @classmethod
     def do_ambiente(cls) -> Configuracao:
@@ -61,6 +68,12 @@ class Configuracao:
             origens_permitidas=origens,
             cookie_seguro=_ler_verdadeiro("COOKIE_SEGURO"),
             cookie_samesite=os.getenv("COOKIE_SAMESITE", "lax").strip().lower(),
+            smtp_host=os.getenv("SMTP_HOST", "").strip(),
+            smtp_porta=_ler_inteiro("SMTP_PORTA", 587),
+            smtp_usuario=os.getenv("SMTP_USUARIO", "").strip(),
+            smtp_senha=os.getenv("SMTP_SENHA", ""),
+            email_remetente=os.getenv("EMAIL_REMETENTE", "").strip(),
+            site_url=os.getenv("SITE_URL", "http://localhost:5173").strip().rstrip("/"),
         )
 
     @property
@@ -112,9 +125,22 @@ class Configuracao:
             )
         return self.cookie_samesite
 
+    @property
+    def url_do_site(self) -> str:
+        """Endereço público do site (vai nos links dos e-mails), ou levanta ConfiguracaoInvalida."""
+        if not self.site_url.startswith(("http://", "https://")):
+            raise ConfiguracaoInvalida(
+                "SITE_URL precisa começar com http:// ou https:// (ex.: https://mecanicojorge.com.br)."
+            )
+        return self.site_url
+
     def validar(self) -> None:
         """Confere tudo de uma vez, na subida da API: melhor falhar logo do que no primeiro login."""
-        _ = (self.url_banco, self.chave_secreta, self.origens, self.politica_samesite)
+        _ = (self.url_banco, self.chave_secreta, self.origens, self.politica_samesite, self.url_do_site)
+        if self.smtp_host and not 1 <= self.smtp_porta <= 65535:
+            raise ConfiguracaoInvalida("SMTP_PORTA precisa estar entre 1 e 65535.")
+        if self.smtp_host and not (self.email_remetente or self.smtp_usuario):
+            raise ConfiguracaoInvalida("Com SMTP_HOST definido, informe EMAIL_REMETENTE (ou SMTP_USUARIO).")
         if not 1 <= self.token_horas <= 168:
             raise ConfiguracaoInvalida("TOKEN_HORAS precisa estar entre 1 e 168.")
 

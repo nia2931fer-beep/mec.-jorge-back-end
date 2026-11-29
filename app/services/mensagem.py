@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.core.exceptions import MensagemNaoEncontrada, MuitosEnvios
 from app.core.limitador import LimitadorDeTentativas
+from app.core.servicos import Servico
 from app.models import Mensagem
 from app.repositories import MensagemRepositorio
 
@@ -19,7 +20,16 @@ class MensagemServico:
         self._limitador = limitador
 
     def enviar(
-        self, nome: str, telefone: str, texto: str, origem: str, armadilha: str = ""
+        self,
+        nome: str,
+        telefone: str,
+        texto: str,
+        origem: str,
+        armadilha: str = "",
+        *,
+        email: str | None = None,
+        servico: Servico | str | None = None,
+        aceita_lembretes: bool = False,
     ) -> Mensagem | None:
         """Recebe uma mensagem do formulário do site.
 
@@ -41,7 +51,14 @@ class MensagemServico:
             # Robô: finge que deu certo (para ele não "aprender") e não grava nada.
             return None
 
-        mensagem = Mensagem(nome=nome, telefone=telefone, texto=texto)
+        mensagem = Mensagem(
+            nome=nome,
+            telefone=telefone,
+            texto=texto,
+            email=email,
+            servico=servico,
+            aceita_lembretes=aceita_lembretes,
+        )
         return self._repositorio.salvar(mensagem)
 
     def listar(

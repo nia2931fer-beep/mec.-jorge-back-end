@@ -10,6 +10,7 @@ camelCase quanto o nome em Python na entrada.
 
 from app.schemas.autenticacao import LoginIn
 from app.schemas.base import DataHoraUTC, EsquemaDeEntrada, EsquemaDeSaida
+from app.schemas.lembrete import CancelarLembretesIn, ConfirmacaoOut
 from app.schemas.mensagem import (
     ContagemOut,
     MensagemCreate,
@@ -20,6 +21,8 @@ from app.schemas.mensagem import (
 from app.schemas.usuario import UsuarioCreate, UsuarioOut
 
 __all__ = [
+    "CancelarLembretesIn",
+    "ConfirmacaoOut",
     "ContagemOut",
     "DataHoraUTC",
     "EsquemaDeEntrada",

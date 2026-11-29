@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routers import admin, autenticacao, mensagens, usuarios
+from app.api.routers import admin, autenticacao, lembretes, mensagens, usuarios
 from app.core.config import obter_configuracao
 from app.core.exceptions import (
     AcessoNegado,
@@ -50,7 +50,7 @@ async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="Todo List API",
     description="Backend do ToDo List — curso Desenvolvedor Full Stack (SENAC).",
-    version="0.5.0",
+    version="0.6.0",
     lifespan=ciclo_de_vida,
 )
 
@@ -128,6 +128,7 @@ app.include_router(usuarios.router)
 app.include_router(autenticacao.router)
 app.include_router(admin.router)
 app.include_router(mensagens.router)
+app.include_router(lembretes.router)
 
 
 @app.get("/", tags=["Status"], summary="Verificar se a API está no ar")

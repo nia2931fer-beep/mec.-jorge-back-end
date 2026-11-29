@@ -42,7 +42,16 @@ def enviar_mensagem(
 ) -> MensagemRecebida:
     """Recebe o formulário de contato. Não exige login."""
     origem = request.client.host if request.client else "desconhecida"
-    servico.enviar(dados.nome, dados.telefone, dados.texto, origem, dados.website)
+    servico.enviar(
+        dados.nome,
+        dados.telefone,
+        dados.texto,
+        origem,
+        dados.website,
+        email=dados.email,
+        servico=dados.servico,
+        aceita_lembretes=dados.aceita_lembretes,
+    )
     # Resposta igual para mensagem gravada e para robô descartado.
     return MensagemRecebida()
 

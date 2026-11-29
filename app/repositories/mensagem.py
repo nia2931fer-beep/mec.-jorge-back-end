@@ -41,3 +41,27 @@ class MensagemRepositorio(RepositorioBase[Mensagem]):
         """Conta as mensagens (todas, só as lidas ou só as não lidas)."""
         consulta = self._filtrar(self._sessao.query(func.count(Mensagem.id)), lida)
         return consulta.scalar() or 0
+
+    def listar_para_lembretes(self) -> list[Mensagem]:
+        """Mensagens que têm e-mail e serviço, das mais antigas às mais novas.
+
+        A regra de quem está na hora de lembrar fica em `app.core.lembretes`
+        (pura, testável). Aqui só buscamos o material. Para uma oficina o volume é
+        pequeno; se crescer muito, esta consulta é o ponto de otimizar.
+        """
+        return (
+            self._sessao.query(Mensagem)
+            .filter(Mensagem.email.isnot(None), Mensagem.servico.isnot(None))
+            .order_by(Mensagem.criado_em.asc(), Mensagem.id.asc())
+            .all()
+        )
+
+    def desativar_lembretes(self, email: str) -> int:
+        """Tira o aceite de lembretes de TODAS as mensagens deste e-mail. Devolve quantas mudaram."""
+        quantidade = (
+            self._sessao.query(Mensagem)
+            .filter(Mensagem.email == email, Mensagem.aceita_lembretes.is_(True))
+            .update({Mensagem.aceita_lembretes: False}, synchronize_session=False)
+        )
+        self._sessao.commit()
+        return quantidade
