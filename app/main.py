@@ -8,9 +8,11 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
-from app.api.routers import admin, autenticacao, lembretes, mensagens, usuarios
+from app.api.routers import admin, autenticacao, lembretes, mensagens, produtos, usuarios
 from app.core.config import obter_configuracao
+from app.core.imagens import SUBPASTA_PRODUTOS
 from app.core.exceptions import (
     AcessoNegado,
     EmailJaCadastrado,
@@ -39,6 +41,22 @@ STATUS_POR_ERRO: tuple[tuple[type[ErroDeDominio], int], ...] = (
 config = obter_configuracao()
 config.validar()
 
+# A pasta das fotos precisa EXISTIR quando o StaticFiles (abaixo) é criado; por isso
+# ela é criada aqui, na importação, e não só na hora do primeiro envio de foto.
+PASTA_DE_FOTOS = config.pasta_de_uploads / SUBPASTA_PRODUTOS
+PASTA_DE_FOTOS.mkdir(parents=True, exist_ok=True)
+
+# Nomes dos campos como a pessoa os entende, usados nas mensagens de erro 422.
+# (O JSON dos produtos usa nomes em inglês, que o front já lê; a mensagem fala português.)
+ROTULOS_DE_CAMPO = {
+    "name": "nome",
+    "brand": "marca",
+    "category": "categoria",
+    "description": "descrição",
+    "active": "ativo",
+    "file": "foto",
+}
+
 
 @asynccontextmanager
 async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
@@ -50,7 +68,7 @@ async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="Todo List API",
     description="Backend do ToDo List — curso Desenvolvedor Full Stack (SENAC).",
-    version="0.6.0",
+    version="0.7.0",
     lifespan=ciclo_de_vida,
 )
 
@@ -60,7 +78,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=list(config.origens),
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
 
@@ -84,21 +102,22 @@ async def tratar_erro_de_dominio(
 def _mensagem_de_validacao(erro: dict[str, Any]) -> tuple[str, str]:
     """Traduz um erro do Pydantic em (campo, mensagem em português)."""
     campo = str(erro["loc"][-1]) if erro.get("loc") else "dados"
+    rotulo = ROTULOS_DE_CAMPO.get(campo, campo)  # "name" -> "nome", só na frase
     tipo = erro.get("type", "")
     ctx = erro.get("ctx", {})
     mensagens = {
-        "missing": f"O campo '{campo}' é obrigatório.",
-        "string_too_short": f"O campo '{campo}' precisa ter pelo menos "
+        "missing": f"O campo '{rotulo}' é obrigatório.",
+        "string_too_short": f"O campo '{rotulo}' precisa ter pelo menos "
         f"{ctx.get('min_length')} caractere(s).",
-        "string_too_long": f"O campo '{campo}' pode ter no máximo "
+        "string_too_long": f"O campo '{rotulo}' pode ter no máximo "
         f"{ctx.get('max_length')} caracteres.",
-        "enum": f"Valor inválido em '{campo}'. Valores aceitos: "
+        "enum": f"Valor inválido em '{rotulo}'. Valores aceitos: "
         f"{str(ctx.get('expected', '')).replace(' or ', ' ou ')}.",
-        "date_parsing": f"Data inválida em '{campo}'. Use o formato AAAA-MM-DD.",
-        "date_from_datetime_parsing": f"Data inválida em '{campo}'. Use o formato AAAA-MM-DD.",
-        "int_parsing": f"O campo '{campo}' precisa ser um número inteiro.",
-        "greater_than_equal": f"O campo '{campo}' precisa ser no mínimo {ctx.get('ge')}.",
-        "less_than_equal": f"O campo '{campo}' pode ser no máximo {ctx.get('le')}.",
+        "date_parsing": f"Data inválida em '{rotulo}'. Use o formato AAAA-MM-DD.",
+        "date_from_datetime_parsing": f"Data inválida em '{rotulo}'. Use o formato AAAA-MM-DD.",
+        "int_parsing": f"O campo '{rotulo}' precisa ser um número inteiro.",
+        "greater_than_equal": f"O campo '{rotulo}' precisa ser no mínimo {ctx.get('ge')}.",
+        "less_than_equal": f"O campo '{rotulo}' pode ser no máximo {ctx.get('le')}.",
         "json_invalid": "O corpo da requisição não é um JSON válido.",
     }
     if tipo == "value_error":
@@ -106,7 +125,7 @@ def _mensagem_de_validacao(erro: dict[str, Any]) -> tuple[str, str]:
             return campo, "E-mail inválido."
         # Mensagens dos nossos próprios validadores já estão em português.
         return campo, str(erro.get("msg", "")).removeprefix("Value error, ")
-    return campo, mensagens.get(tipo, f"Valor inválido em '{campo}'.")
+    return campo, mensagens.get(tipo, f"Valor inválido em '{rotulo}'.")
 
 
 @app.exception_handler(RequestValidationError)
@@ -129,6 +148,11 @@ app.include_router(autenticacao.router)
 app.include_router(admin.router)
 app.include_router(mensagens.router)
 app.include_router(lembretes.router)
+app.include_router(produtos.router)
+
+# Serve as fotos: GET /uploads/products/arquivo.jpg devolve o arquivo da pasta.
+# Fica DEPOIS dos routers e sem login: são fotos de catálogo, públicas por natureza.
+app.mount("/uploads", StaticFiles(directory=config.pasta_de_uploads), name="uploads")
 
 
 @app.get("/", tags=["Status"], summary="Verificar se a API está no ar")

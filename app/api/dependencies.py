@@ -14,14 +14,21 @@ from sqlalchemy.orm import Session
 from app.core.cancelamento import TokenDeCancelamento
 from app.core.config import obter_configuracao
 from app.core.exceptions import AcessoNegado
+from app.core.imagens import ArmazenamentoDeImagens
 from app.core.envio_email import criar_enviador
 from app.core.limitador import LimitadorDeTentativas
 from app.core.security import HashBcrypt, HashDeSenha
-from app.core.tokens import MINUTOS_SESSAO, EmissorDeToken, TokenJWT
+from app.core.tokens import EmissorDeToken, TokenJWT
 from app.db.database import obter_sessao
 from app.models import Usuario
-from app.repositories import MensagemRepositorio, UsuarioRepositorio
-from app.services import AutenticacaoServico, LembreteServico, MensagemServico, UsuarioServico
+from app.repositories import MensagemRepositorio, ProdutoRepositorio, UsuarioRepositorio
+from app.services import (
+    AutenticacaoServico,
+    LembreteServico,
+    MensagemServico,
+    ProdutoServico,
+    UsuarioServico,
+)
 
 # Nome do cookie que guarda o token de login.
 NOME_COOKIE_SESSAO = "sessao"
@@ -54,9 +61,9 @@ def obter_limitador_mensagens() -> LimitadorDeTentativas:
 
 
 def obter_emissor_de_token() -> EmissorDeToken:
-    """Emissor do token de sessão com validade fixa de 120 minutos."""
+    """Emissor do token de sessão, com a chave e a validade vindas do .env."""
     config = obter_configuracao()
-    return TokenJWT(config.chave_secreta, MINUTOS_SESSAO / 60)
+    return TokenJWT(config.chave_secreta, config.token_horas)
 
 
 def obter_usuario_servico(
@@ -94,6 +101,20 @@ def obter_lembrete_servico(sessao: Session = Depends(obter_sessao)) -> LembreteS
         TokenDeCancelamento(config.chave_secreta),
         config.url_do_site,
     )
+
+
+def obter_armazenamento() -> ArmazenamentoDeImagens:
+    """Guardião das fotos dos produtos (pasta e endereço vêm do .env; substituível nos testes)."""
+    config = obter_configuracao()
+    return ArmazenamentoDeImagens(config.pasta_de_uploads, config.url_da_api)
+
+
+def obter_produto_servico(
+    sessao: Session = Depends(obter_sessao),
+    armazenamento: ArmazenamentoDeImagens = Depends(obter_armazenamento),
+) -> ProdutoServico:
+    """Serviço de produtos, com repositório e armazenamento de fotos injetados."""
+    return ProdutoServico(ProdutoRepositorio(sessao), armazenamento)
 
 
 def obter_usuario_logado(

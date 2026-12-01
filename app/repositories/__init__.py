@@ -6,10 +6,12 @@ pede a um repositório.
 
 from app.repositories.base import RepositorioBase
 from app.repositories.mensagem import MensagemRepositorio
+from app.repositories.produto import ProdutoRepositorio
 from app.repositories.usuario import UsuarioRepositorio
 
 __all__ = [
     "MensagemRepositorio",
+    "ProdutoRepositorio",
     "RepositorioBase",
     "UsuarioRepositorio",
 ]

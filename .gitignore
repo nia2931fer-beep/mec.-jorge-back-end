@@ -4,5 +4,12 @@ __pycache__/
 *.pyc
 .vscode/
 *.db
-# Banco SQLite local criado com nome específico pelo ambiente atual.
-mec.jorge backend
+
+# Fotos enviadas pelo admin não vão para o git; as 6 fotos iniciais (usadas pelo seed) vão.
+uploads/products/*
+!uploads/products/amortecedor.jpg
+!uploads/products/bateria.jpg
+!uploads/products/filtro-ar.jpg
+!uploads/products/filtro-oleo.jpg
+!uploads/products/oleo.jpg
+!uploads/products/pastilha-freio.jpg

@@ -7,6 +7,7 @@ normaliza o próprio e-mail e só aceita a senha em forma de hash.
 # Importar as entidades aqui registra as tabelas no SQLAlchemy (é o que
 # `criar_tabelas()` usa) e permite escrever `from app.models import Usuario`.
 from app.models.mensagem import Mensagem
+from app.models.produto import Produto
 from app.models.usuario import Usuario
 
-__all__ = ["Mensagem", "Usuario"]
+__all__ = ["Mensagem", "Produto", "Usuario"]

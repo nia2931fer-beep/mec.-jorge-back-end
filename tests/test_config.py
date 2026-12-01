@@ -1,6 +1,7 @@
 """Testes da leitura e validação das variáveis de ambiente."""
 
 import pytest
+from pathlib import Path
 
 from app.core.config import Configuracao, ConfiguracaoInvalida
 
@@ -10,7 +11,7 @@ CHAVE_OK = "k" * 40
 def _config(monkeypatch, **variaveis):
     """Monta uma Configuracao só com as variáveis informadas (limpa as demais)."""
     for nome in ("DATABASE_URL", "SECRET_KEY", "TOKEN_HORAS", "ORIGENS_PERMITIDAS",
-                 "COOKIE_SEGURO", "COOKIE_SAMESITE"):
+                 "COOKIE_SEGURO", "COOKIE_SAMESITE", "API_BASE_URL", "UPLOADS_DIR"):
         monkeypatch.delenv(nome, raising=False)
     for nome, valor in variaveis.items():
         monkeypatch.setenv(nome, valor)
@@ -96,3 +97,20 @@ def test_smtp_sem_remetente_recusa(monkeypatch):
     with pytest.raises(ConfiguracaoInvalida, match="EMAIL_REMETENTE"):
         _config(monkeypatch, **_basico(SMTP_HOST="smtp.x.com")).validar()
     _config(monkeypatch, **_basico(SMTP_HOST="smtp.x.com", EMAIL_REMETENTE="j@x.com")).validar()
+
+
+# ------------------------- produtos e fotos (Dia 7) -------------------------
+def test_api_base_url_perde_a_barra_final_e_tem_padrao(monkeypatch):
+    assert _config(monkeypatch, **_basico()).url_da_api == "http://localhost:8000"
+    cfg = _config(monkeypatch, **_basico(API_BASE_URL="https://api.site.com/"))
+    assert cfg.url_da_api == "https://api.site.com"
+
+
+def test_api_base_url_exige_http(monkeypatch):
+    with pytest.raises(ConfiguracaoInvalida, match="API_BASE_URL"):
+        _config(monkeypatch, **_basico(API_BASE_URL="api.site.com")).validar()
+
+
+def test_pasta_de_uploads_tem_padrao_e_aceita_outra(monkeypatch):
+    assert str(_config(monkeypatch, **_basico()).pasta_de_uploads) == "uploads"
+    assert _config(monkeypatch, **_basico(UPLOADS_DIR="/var/data/uploads")).pasta_de_uploads == Path("/var/data/uploads")

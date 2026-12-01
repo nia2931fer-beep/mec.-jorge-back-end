@@ -6,14 +6,17 @@ nem no seu .env: variáveis já definidas no ambiente têm prioridade sobre o .e
 """
 
 import os
+import tempfile
 
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 os.environ["SECRET_KEY"] = "chave-de-teste-" + "x" * 40
 os.environ["ORIGENS_PERMITIDAS"] = "http://localhost:5173"
 os.environ["COOKIE_SEGURO"] = "false"
 os.environ["COOKIE_SAMESITE"] = "lax"
-# Compatibilidade com o nome antigo da variável; a aplicação usa 120 minutos fixos.
-os.environ["TOKEN_HORAS"] = "2"
+os.environ["TOKEN_HORAS"] = "8"
+# Produtos (Dia 7): fotos vão para uma pasta TEMPORÁRIA (some sozinha), nunca para a sua uploads/.
+os.environ["API_BASE_URL"] = "http://testserver"
+os.environ["UPLOADS_DIR"] = tempfile.mkdtemp(prefix="uploads-de-teste-")
 
 CHAVE_DE_TESTE = os.environ["SECRET_KEY"]
 

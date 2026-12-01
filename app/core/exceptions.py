@@ -32,6 +32,10 @@ class MensagemNaoEncontrada(RecursoNaoEncontrado):
     mensagem = "Mensagem não encontrada."
 
 
+class ProdutoNaoEncontrado(RecursoNaoEncontrado):
+    mensagem = "Produto não encontrado."
+
+
 # ---------------------------------------------------------------------
 # Regra de negócio violada — a camada HTTP traduz esta família em 422
 # ---------------------------------------------------------------------
@@ -121,3 +125,16 @@ class EmailNaoEnviado(ErroDeDominio):
     """O provedor de e-mail recusou ou não respondeu. Quem envia lembretes tenta de novo no dia seguinte."""
 
     mensagem = "Não foi possível enviar o e-mail."
+
+
+# ---------------------------------------------------------------------
+# Produtos (Dia 7)
+# ---------------------------------------------------------------------
+class ImagemInvalida(ErroDeDominio):
+    """A foto enviada não serve: tipo errado, corrompida ou grande demais.
+
+    Não está na tabela STATUS_POR_ERRO de propósito: cai na família geral
+    (ErroDeDominio) e vira 400, que é o código que o plano de produtos pede.
+    """
+
+    mensagem = "Arquivo de imagem inválido."

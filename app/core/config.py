@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -52,6 +53,10 @@ class Configuracao:
     smtp_senha: str = ""
     email_remetente: str = ""
     site_url: str = "http://localhost:5173"
+    # Produtos (Dia 7). Endereço público DESTA API: vai na URL completa das fotos.
+    api_base_url: str = "http://localhost:8000"
+    # Pasta onde ficam as fotos (a subpasta "products" é criada dentro dela).
+    uploads_dir: str = "uploads"
 
     @classmethod
     def do_ambiente(cls) -> Configuracao:
@@ -74,6 +79,8 @@ class Configuracao:
             smtp_senha=os.getenv("SMTP_SENHA", ""),
             email_remetente=os.getenv("EMAIL_REMETENTE", "").strip(),
             site_url=os.getenv("SITE_URL", "http://localhost:5173").strip().rstrip("/"),
+            api_base_url=os.getenv("API_BASE_URL", "http://localhost:8000").strip().rstrip("/"),
+            uploads_dir=os.getenv("UPLOADS_DIR", "uploads").strip() or "uploads",
         )
 
     @property
@@ -134,9 +141,23 @@ class Configuracao:
             )
         return self.site_url
 
+    @property
+    def url_da_api(self) -> str:
+        """Endereço público desta API (vai na URL das fotos), ou levanta ConfiguracaoInvalida."""
+        if not self.api_base_url.startswith(("http://", "https://")):
+            raise ConfiguracaoInvalida(
+                "API_BASE_URL precisa começar com http:// ou https:// (ex.: https://api-mecanico.onrender.com)."
+            )
+        return self.api_base_url
+
+    @property
+    def pasta_de_uploads(self) -> Path:
+        """Pasta das fotos enviadas, como caminho do sistema de arquivos."""
+        return Path(self.uploads_dir)
+
     def validar(self) -> None:
         """Confere tudo de uma vez, na subida da API: melhor falhar logo do que no primeiro login."""
-        _ = (self.url_banco, self.chave_secreta, self.origens, self.politica_samesite, self.url_do_site)
+        _ = (self.url_banco, self.chave_secreta, self.origens, self.politica_samesite, self.url_do_site, self.url_da_api)
         if self.smtp_host and not 1 <= self.smtp_porta <= 65535:
             raise ConfiguracaoInvalida("SMTP_PORTA precisa estar entre 1 e 65535.")
         if self.smtp_host and not (self.email_remetente or self.smtp_usuario):

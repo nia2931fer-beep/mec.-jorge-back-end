@@ -10,6 +10,7 @@ pydantic[email]==2.13.5
 python-dotenv==1.2.3
 bcrypt==5.0.0                  # hash de senha
 PyJWT==2.15.0                  # token de sessão (login)
+python-multipart==0.0.32       # NOVO no Dia 7: o FastAPI só aceita UploadFile (foto) com ela
 
 # Somente para desenvolvimento e testes
 pytest==9.1.1

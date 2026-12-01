@@ -397,7 +397,7 @@ WHERE email = 'admin@exemplo.com';
 
 Depois faça login novamente para criar uma nova sessão.
 
-## Mensagens de contato
+## Dia 5 — Mensagens de contato
 
 ### Envio público
 
@@ -563,6 +563,110 @@ Token falso, adulterado ou vencido gera `400 Bad Request`.
 
 A cancelação usa `POST`, não `GET`, porque mecanismos de segurança podem abrir links por conta própria. O clique no link abre o front-end, e somente o botão da página confirma o cancelamento.
 
+## Dia 7 — Catálogo de produtos e fotos
+
+O Dia 7 acrescenta o cadastro de produtos do mecânico e o envio de fotos por administradores.
+
+### Dados de um produto
+
+Os campos em inglês usados pela API são:
+
+- `name`: nome do produto.
+- `brand`: marca.
+- `category`: categoria.
+- `description`: descrição.
+- `active`: indica se o produto aparece no catálogo público.
+- `image`: caminho relativo da foto ou URL completa quando a foto já estiver hospedada externamente.
+
+### Endpoints públicos
+
+```text
+GET /products
+```
+
+Retorna um array puro contendo somente os produtos com `active=true`. Essa resposta é usada diretamente pelo front-end.
+
+### Endpoints administrativos
+
+Somente administradores podem executar:
+
+```text
+GET /products/all
+POST /products
+PUT /products/{produto_id}
+DELETE /products/{produto_id}
+POST /products/{produto_id}/image
+```
+
+Sem login, a API responde `401`. Com login de cliente, responde `403`.
+
+O cadastro cria o produto sem foto. A foto é enviada em outra requisição como `multipart/form-data`, no campo `file`.
+
+Exemplo de cadastro:
+
+```json
+{
+  "name": "Óleo 5W-30",
+  "brand": "Exemplo",
+  "category": "Lubrificantes",
+  "description": "Óleo sintético para motores a gasolina.",
+  "active": true
+}
+```
+
+### Validação das fotos
+
+As fotos são limitadas a `2 MB` e aceitam somente JPG, PNG ou WebP.
+
+A API não confia apenas no `Content-Type` enviado pelo navegador:
+
+1. Confere o tipo informado.
+2. Confere o tamanho.
+3. Examina os primeiros bytes do arquivo para confirmar que realmente é uma imagem.
+
+Quando uma foto antiga é substituída, o arquivo antigo é apagado. Ao esconder um produto com `DELETE`, o registro permanece no banco para poder ser reativado depois.
+
+### Pasta e URL das fotos
+
+Por padrão, as fotos são guardadas em:
+
+```text
+uploads/products/
+```
+
+No banco são armazenados apenas caminhos relativos, como:
+
+```text
+/uploads/products/abc123.jpg
+```
+
+A variável `API_BASE_URL` transforma esse caminho em uma URL completa nas respostas da API.
+
+```env
+API_BASE_URL=http://localhost:8000
+UPLOADS_DIR=uploads
+```
+
+Em produção, aponte `UPLOADS_DIR` para um disco persistente no serviço de hospedagem. A pasta padrão pode ser apagada junto com um novo deploy.
+
+### Carregar produtos de exemplo
+
+```powershell
+.\venv\Scripts\python.exe -m scripts.carregar_produtos
+```
+
+O script cria produtos de exemplo somente quando ainda não existem. Não sobrescreve produtos já cadastrados.
+
+### Ajustes do front-end
+
+A pasta `frontend-ajustes/src/areas/private/admin/products/` contém componentes de exemplo para:
+
+- listar produtos ativos e escondidos;
+- cadastrar e editar produtos;
+- enviar fotos;
+- esconder produtos;
+- reativar produtos.
+
 ## Status HTTP utilizados
 
 | Status | Significado |
@@ -600,8 +704,12 @@ Os testes cobrem:
 - Token de cancelamento assinado.
 - Envio de e-mail por SMTP e console.
 - Rota pública de cancelamento.
+- Cadastro, edição, listagem e ocultação de produtos.
+- Upload, validação e substituição de fotos.
+- Proteção administrativa dos endpoints de produtos.
+- Integração dos produtos com o front-end administrativo.
 
-O projeto atual registra 105 testes aprovados no ambiente configurado.
+O projeto atual possui testes automatizados para todas as funcionalidades dos Dias 1 a 7.
 
 ## Scripts úteis
 

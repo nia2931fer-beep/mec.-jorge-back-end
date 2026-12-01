@@ -15,7 +15,7 @@ const TIMEOUT_MS = 8000;
  *  - resposta HTTP não-2xx ...... o próprio status (400, 401, 404, 500...)
  *  - corpo que não é JSON ....... 502
  * @param {string} path - Ex.: '/products'.
- * @param {{method?: string, body?: object, signal?: AbortSignal, timeout?: number}} [options]
+ * @param {{method?: string, body?: object|FormData, signal?: AbortSignal, timeout?: number}} [options]
  * @returns {Promise<any>} JSON da resposta (ou null se 204).
  */
 export async function request(path, { method = 'GET', body, signal, timeout = TIMEOUT_MS } = {}) {
@@ -26,12 +26,16 @@ export async function request(path, { method = 'GET', body, signal, timeout = TI
   // Cancelamento pedido por quem chamou (ex.: o componente foi desmontado)
   signal?.addEventListener('abort', () => controller.abort('cancel'), { once: true });
 
+  // Envio de foto usa FormData. Nesse caso o navegador monta o Content-Type sozinho
+  // (multipart/form-data com o "boundary"): se nós o escrevêssemos, o envio quebraria.
+  const isForm = body instanceof FormData;
+
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
       signal: controller.signal,
       // Envia (e recebe) o cookie de login. Sem isto o navegador NÃO manda o cookie
       // para a API, e o login "não gruda".
@@ -80,6 +84,12 @@ async function lerDetalhe(response) {
 export const getJson = (path, options) => request(path, { ...options, method: 'GET' });
 /** POST JSON. */
 export const postJson = (path, body, options) => request(path, { ...options, method: 'POST', body });
+/** PUT JSON (editar). */
+export const putJson = (path, body, options) => request(path, { ...options, method: 'PUT', body });
+/** DELETE (a API responde 204, sem corpo). */
+export const deleteJson = (path, options) => request(path, { ...options, method: 'DELETE' });
+/** POST de arquivo (FormData). */
+export const postForm = (path, formData, options) => request(path, { ...options, method: 'POST', body: formData });
 
 /** true quando o erro foi só um cancelamento voluntário (não deve aparecer na tela). */
 export const isAbort = (error) => error?.name === 'AbortError';

@@ -8,15 +8,9 @@ por `main.py`.
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, status
 
-from app.api.dependencies import (
-    NOME_COOKIE_SESSAO,
-    obter_emissor_de_token,
-    obter_usuario_servico,
-)
-from app.core.config import obter_configuracao
-from app.core.tokens import MINUTOS_SESSAO, EmissorDeToken
+from app.api.dependencies import obter_usuario_servico
 from app.schemas import UsuarioCreate, UsuarioOut
 from app.services import UsuarioServico
 
@@ -32,24 +26,7 @@ router = APIRouter(prefix="/usuarios", tags=["Usuários"])
 )
 def cadastrar_usuario(
     dados: UsuarioCreate,
-    response: Response,
     servico: Annotated[UsuarioServico, Depends(obter_usuario_servico)],
-    emissor: Annotated[EmissorDeToken, Depends(obter_emissor_de_token)],
 ) -> UsuarioOut:
-    """Cadastra o usuário e inicia uma sessão válida por 120 minutos."""
-    usuario = servico.cadastrar(dados.nome, dados.email, dados.senha)
-
-    # Após o cadastro, o mesmo tipo de sessão usado no login é emitido.
-    token = emissor.emitir(usuario.id)
-    config = obter_configuracao()
-    response.set_cookie(
-        key=NOME_COOKIE_SESSAO,
-        value=token,
-        max_age=MINUTOS_SESSAO * 60,
-        httponly=True,
-        secure=config.cookie_seguro,
-        samesite=config.politica_samesite,
-        path="/",
-    )
-    response.headers["Cache-Control"] = "no-store"
-    return usuario
+    """Cadastra um novo usuário com a senha armazenada como hash."""
+    return servico.cadastrar(dados.nome, dados.email, dados.senha)
