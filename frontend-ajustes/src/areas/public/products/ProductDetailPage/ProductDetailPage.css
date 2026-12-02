@@ -1,0 +1,31 @@
+/* Fundo claro chega até o rodapé (.fill), como na página de produtos */
+.product-detail { background: var(--color-light); color: var(--color-black); }
+.product-detail__inner { padding-top: clamp(22px, 2.6vw, 32px); padding-bottom: clamp(32px, 4vw, 56px); display: grid; gap: 20px; }
+.product-detail__back { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--color-black); width: fit-content; }
+.product-detail__back:hover { color: var(--color-red); }
+
+.product-detail__card {
+  background: var(--color-white); border: 1px solid var(--color-black); border-radius: 18px; padding: clamp(14px, 2vw, 24px);
+  display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: clamp(20px, 3vw, 40px); align-items: start;
+}
+.product-detail__media { aspect-ratio: 1; border-right: 13px solid var(--color-red); border-left: 1px solid var(--color-black); overflow: hidden; background: var(--color-white); }
+.product-detail__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.product-detail__fallback { width: 100%; height: 100%; display: grid; place-items: center; background: var(--color-light); color: var(--color-text-muted); }
+
+.product-detail__body { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.product-detail__category { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--color-red); font-weight: 700; }
+.product-detail__body h1 { font-size: clamp(26px, 3vw, 38px); overflow-wrap: anywhere; }
+.product-detail__brand { font-size: 16px; }
+.product-detail__description { font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.product-detail__actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.product-detail__actions .btn { padding: 0 22px; height: 46px; font-size: 14px; }
+.product-detail__actions .btn--ghost { color: var(--color-black); border-color: var(--color-black); }
+.product-detail__note { font-size: 13px; color: var(--color-text-muted); margin-top: 8px; }
+
+.product-detail__skeleton { height: 360px; border-radius: 18px; background: linear-gradient(90deg, #e4e4e4, #f2f2f2, #e4e4e4); background-size: 200% 100%; animation: product-detail-pulse 1.2s infinite; }
+@keyframes product-detail-pulse { to { background-position: -200% 0; } }
+
+@media (max-width: 760px) {
+  .product-detail__card { grid-template-columns: 1fr; }
+  .product-detail__media { max-width: 420px; }
+}

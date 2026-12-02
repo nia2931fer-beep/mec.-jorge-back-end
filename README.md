@@ -2,7 +2,7 @@
 
 API backend desenvolvida em Python com FastAPI para cadastro de usuários, autenticação por cookie/JWT, controle de acesso por função e recebimento de mensagens de contato.
 
-Esta documentação descreve o estado atual do projeto: **versão 0.6.0**.
+Esta documentação descreve o estado atual do projeto: **versão 0.8.0**.
 
 ## Tecnologias
 
@@ -39,6 +39,7 @@ Esta documentação descreve o estado atual do projeto: **versão 0.6.0**.
 - Lembretes automáticos por e-mail para mensagens com serviço agendado.
 - Cancelamento público de lembretes por token assinado e vencível.
 - Envio por SMTP ou impressão segura no terminal para desenvolvimento.
+- Catálogo público com detalhes de produtos ativos e fotos.
 - Respostas de erro em português.
 - Documentação interativa em `/docs`.
 
@@ -53,6 +54,7 @@ Esta documentação descreve o estado atual do projeto: **versão 0.6.0**.
 |   |       |-- admin.py
 |   |       |-- autenticacao.py
 |   |       |-- mensagens.py
+|   |       |-- produtos.py
 |   |       `-- usuarios.py
 |   |-- core/
 |   |   |-- config.py             Leitura e validacao do .env
@@ -666,6 +668,37 @@ A pasta `frontend-ajustes/src/areas/private/admin/products/` contém componentes
 - enviar fotos;
 - esconder produtos;
 - reativar produtos.
+
+## Dia 8 — Detalhe público de produto
+
+O Dia 8 adiciona uma página pública para consultar um produto específico e o endpoint
+que fornece os dados necessários para essa tela.
+
+### Endpoint público
+
+```text
+GET /products/{produto_id}
+```
+
+Retorna os campos públicos do produto (`id`, `name`, `brand`, `category`, `description`
+e `image`). A foto é entregue como URL completa. Produtos inexistentes ou ocultos
+retornam a mesma resposta **404**, sem revelar ao visitante se o registro existe.
+Quando um administrador reativa o produto, o detalhe volta a ficar disponível.
+
+### Front-end
+
+Os exemplos do Dia 8 ficam em `frontend-ajustes/src/areas/public/products/`:
+
+- `ProductCard/`: cartão com links para a página de detalhe.
+- `ProductDetailPage/`: tela com estados de carregamento, erro, foto e descrição.
+- `useProduct.js`: consulta `GET /products/{id}` e trata IDs inválidos, cancelamento
+  da requisição e nova tentativa.
+- `frontend-ajustes/src/App.jsx`: rota pública `/produtos/:id`.
+
+Esses arquivos são trechos de integração para o aplicativo React completo. Eles
+dependem de componentes compartilhados e módulos de dados do front-end principal que
+não fazem parte deste repositório; copie-os para os caminhos correspondentes nesse
+aplicativo e mantenha seus componentes compartilhados existentes.
 
 ## Status HTTP utilizados
 

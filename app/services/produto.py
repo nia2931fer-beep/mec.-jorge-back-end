@@ -26,6 +26,20 @@ class ProdutoServico:
         """Todos, inclusive os escondidos (painel do admin)."""
         return self._repositorio.listar_todos()
 
+    def obter_publico(self, produto_id: int) -> Produto:
+        """Obtém um produto ativo para a página de detalhes pública.
+
+        Produtos ocultos são tratados como inexistentes para visitantes; o admin ainda
+        pode consultá-los pela lista /products/all.
+
+        Raises:
+            ProdutoNaoEncontrado: se o id não existe ou o produto está oculto.
+        """
+        produto = self._obter(produto_id)
+        if not produto.active:
+            raise ProdutoNaoEncontrado()
+        return produto
+
     def url_da_imagem(self, caminho: str) -> str:
         """Caminho guardado no banco -> URL completa para o <img> do site."""
         return self._armazenamento.url(caminho)

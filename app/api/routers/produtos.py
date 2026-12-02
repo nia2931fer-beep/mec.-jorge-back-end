@@ -2,6 +2,7 @@
 
   GET    /products              PÚBLICO  produtos ativos (array puro, o que o site lê)
   GET    /products/all          ADMIN    todos, inclusive os escondidos
+  GET    /products/{id}          PÚBLICO  detalhe de um produto ativo (404 se escondido)
   POST   /products              ADMIN    cadastrar
   PUT    /products/{id}         ADMIN    editar (só o que for enviado); {"active": true} reativa
   DELETE /products/{id}         ADMIN    ESCONDER (não apaga do banco)
@@ -44,7 +45,7 @@ def listar_produtos(servico: ProdutoServico = Depends(obter_produto_servico)) ->
     return [_saida(p, servico, ProdutoOut) for p in servico.listar_publicos()]
 
 
-# "/all" não conflita com "/{produto_id}" porque este só existe em PUT, DELETE e POST.
+# "/all" precisa vir antes de GET "/{produto_id}", para não ser interpretada como um id.
 @router.get(
     "/all",
     response_model=list[ProdutoAdminOut],
@@ -57,6 +58,21 @@ def listar_todos_os_produtos(
 ) -> list[ProdutoAdminOut]:
     """O painel precisa ver os escondidos para poder reativá-los."""
     return [_saida(p, servico, ProdutoAdminOut) for p in servico.listar_todos()]
+
+
+# Só produtos ativos podem ser consultados publicamente; os escondidos retornam 404.
+@router.get(
+    "/{produto_id}",
+    response_model=ProdutoOut,
+    summary="Ver um produto (público)",
+    responses={404: {"description": "Produto não encontrado (ou escondido)"}},
+)
+def ver_produto(
+    produto_id: int,
+    servico: ProdutoServico = Depends(obter_produto_servico),
+) -> ProdutoOut:
+    """Entrega os dados de um produto ativo para a página pública de detalhe."""
+    return _saida(servico.obter_publico(produto_id), servico, ProdutoOut)
 
 
 @router.post(
