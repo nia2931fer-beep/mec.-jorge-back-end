@@ -1,0 +1,6 @@
+.admin { padding-block: 40px; display: grid; gap: 28px; align-content: start; }
+.admin__eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--color-text-muted); margin-bottom: 12px; }
+.admin__tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--color-border); }
+.admin__tab { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; font-weight: 700; color: var(--color-text-muted); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.admin__tab:hover { color: var(--color-white); }
+.admin__tab.is-active { color: var(--color-white); border-bottom-color: var(--color-red); }

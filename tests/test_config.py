@@ -1,7 +1,8 @@
 """Testes da leitura e validação das variáveis de ambiente."""
 
-import pytest
 from pathlib import Path
+
+import pytest
 
 from app.core.config import Configuracao, ConfiguracaoInvalida
 

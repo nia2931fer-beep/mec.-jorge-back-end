@@ -1,35 +1,27 @@
-# Ajustes no front-end (projeto React do Mecânico Jorge)
+# Ajustes no front-end — Dia 10 (Novidades e lançamentos)
 
-Copie estes 3 arquivos por cima dos originais, mantendo o mesmo caminho:
+Copie a pasta `src/` DESTA pasta por cima da `src/` do seu projeto React (mesmo caminho,
+substituindo o que já existir). Ela é CUMULATIVA: já inclui os Dias 7, 8 e 9.
 
-| Arquivo | O que muda |
+## Pré-requisitos
+Os mesmos do Dia 9: arquivos de login do Dia 4 aplicados, `VITE_API_URL=http://localhost:8000`
+no `.env` do front, API do Dia 10 rodando e um administrador criado (`python -m scripts.criar_admin`).
+
+## O que mudou
+| Arquivo | O que faz |
 |---|---|
-| `src/shared/services/api.js` | `credentials: 'include'` (envia o cookie de login) e passa a mostrar a mensagem em português que a API manda nos erros 4xx |
-| `src/shared/auth/authService.js` | `login` chama `POST /auth/login` (envia `senha`, converte `nome`/`papel` para `name`/`role`); novas `fetchSession` e `logout` |
-| `src/shared/auth/AuthContext.jsx` | ao abrir o site confere `GET /auth/me`; `signOut` chama `POST /auth/logout` |
+| `App.jsx` | `/conta` vira um layout com abas (`/conta` e `/conta/novidades`, qualquer logado); `/admin/novidades` (só admin) |
+| `areas/private/admin/AdminLayout/` | nova aba **Novidades** no painel |
+| `areas/private/admin/news/` | NOVO painel: listar (inclusive escondidas e agendadas), nova, editar, foto, data de publicação, esconder e reativar |
+| `areas/private/client-area/ClientAreaLayout/` | NOVO sub-menu da área do cliente (Minha conta · Novidades) |
+| `areas/private/client-area/news/` | NOVA aba do cliente: lista com filtro por tipo, "Ler mais" e "Carregar mais" |
+| `shared/news/newsKinds.js` | tipos (lançamento, novidade, promoção, aviso) e formatação de data no horário de São Paulo |
 
-Nenhuma tela mudou: `LoginForm`, `ProtectedRoute` e `ClientAreaHeader` continuam iguais.
+`ClientAreaPage.jsx` NÃO foi alterado: a tela "Minha conta" é a mesma de antes.
 
-No `.env` do front: `VITE_API_URL=http://localhost:8000` (a API do curso roda na porta 8000;
-o json-server usava a 3000).
-
-## Dia 7 e Dia 8 — Catálogo
-
-A API atende o catálogo de produtos:
-
-- `GET /products` lista produtos ativos.
-- `GET /products/{id}` retorna os detalhes de um produto ativo; produto oculto ou
-  inexistente retorna 404.
-- As rotas administrativas de produtos exigem uma sessão de administrador.
-
-Os arquivos de exemplo do Dia 8 em `src/areas/public/products/` incluem o cartão do
-catálogo, a página de detalhe e o hook `useProduct`. `src/App.jsx` registra a rota
-`/produtos/:id`.
-
-Esses componentes são trechos para o front-end React completo e dependem de módulos
-compartilhados (layouts, componentes de interface, tratamento de erros e dados locais)
-que não estão incluídos nesta pasta de ajustes. Integre os arquivos aos caminhos
-equivalentes do front-end principal sem substituir os componentes compartilhados.
-
-O formulário de contato usa o endpoint da API `POST /mensagens` (o nome da rota está
-no plural em português); revise o serviço do front-end para usar esse caminho.
+## Como testar
+1. Suba a API e o front. Entre como administrador e abra **Painel do administrador > Novidades**.
+2. Crie uma novidade do tipo Lançamento, com foto. Crie outra com "Publicar em" no futuro: ela fica "Agendada".
+3. Entre como cliente comum (ou saia e crie uma conta): em `/conta` clique na aba **Novidades**. Aparece só a publicada.
+4. Esconda a novidade no painel: ela some da aba do cliente. Reative: volta.
+5. Sem login, abra `/conta/novidades`: erro 401. Como cliente, abra `/admin/novidades`: erro 403.

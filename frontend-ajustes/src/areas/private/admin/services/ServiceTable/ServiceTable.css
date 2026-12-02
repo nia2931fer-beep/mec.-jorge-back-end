@@ -1,0 +1,10 @@
+.service-table__wrap { overflow-x: auto; }
+.service-table { width: 100%; border-collapse: collapse; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden; }
+.service-table th, .service-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+.service-table th { font-size: 12px; text-transform: uppercase; color: var(--color-text-muted); }
+.service-table td small { display: block; color: var(--color-text-muted); }
+.service-table__icon { width: 40px; height: 40px; border-radius: 6px; background: var(--color-red); color: var(--color-white); display: grid; place-items: center; }
+.service-table__row--hidden { opacity: .55; }
+.service-table__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.service-table__actions .btn { padding: 8px 14px; font-size: 12px; }
+.service-table__empty { color: var(--color-text-muted); }

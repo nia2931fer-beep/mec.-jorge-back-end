@@ -1,0 +1,9 @@
+.client-news { padding-top: clamp(20px, 3vw, 32px); padding-bottom: clamp(40px, 5vw, 72px); display: flex; flex-direction: column; gap: 22px; align-items: flex-start; }
+.client-news h1 { font-size: clamp(24px, 3vw, 32px); }
+.client-news__filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.client-news__chip { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.client-news__chip:hover { color: var(--color-white); }
+.client-news__chip.is-active { color: var(--color-white); border-color: var(--color-red); background: var(--color-surface); }
+.client-news__info { color: var(--color-text-muted); }
+.client-news__list { display: grid; gap: 18px; width: 100%; }
+.client-news .btn { padding: 12px 22px; font-size: 13px; }

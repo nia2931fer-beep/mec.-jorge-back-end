@@ -17,10 +17,12 @@ const TIPOS_DE_FOTO = 'image/jpeg,image/png,image/webp';
  * em vez de cadastrar o produto duas vezes.
  *
  * @param {object} product - {} para novo, ou o produto a editar.
+ * @param {string[]} [categories] - Categorias já usadas (sugestões: é assim que o admin "cria filtros").
+ * @param {string[]} [brands] - Marcas já usadas (sugestões).
  * @param {() => void} onSaved - Chamado quando tudo deu certo.
  * @param {() => void} onCancel - Fecha o formulário.
  */
-export default function ProductForm({ product, onSaved, onCancel }) {
+export default function ProductForm({ product, categories = [], brands = [], onSaved, onCancel }) {
   const isEditing = Boolean(product.id);
   const [fields, setFields] = useState({
     name: product.name ?? '',
@@ -74,10 +76,16 @@ export default function ProductForm({ product, onSaved, onCancel }) {
         <input name="name" value={fields.name} onChange={change} maxLength={120} required disabled={dataSaved} />
       </label>
       <label>Marca
-        <input name="brand" value={fields.brand} onChange={change} maxLength={60} placeholder="A definir" disabled={dataSaved} />
+        {/* list= liga o campo à <datalist> abaixo: sugere as marcas existentes, mas aceita uma nova */}
+        <input name="brand" value={fields.brand} onChange={change} maxLength={60} placeholder="A definir" list="sugestoes-de-marca" disabled={dataSaved} />
+        <datalist id="sugestoes-de-marca">{brands.map((b) => <option key={b} value={b} />)}</datalist>
       </label>
       <label>Categoria
-        <input name="category" value={fields.category} onChange={change} maxLength={60} required disabled={dataSaved} />
+        <input name="category" value={fields.category} onChange={change} maxLength={60} required list="sugestoes-de-categoria" disabled={dataSaved} />
+        <datalist id="sugestoes-de-categoria">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+        <small className="product-form__hint">
+          Escolha uma categoria da lista ou digite uma nova: ela vira um filtro no site assim que o produto for salvo.
+        </small>
       </label>
       <label>Descrição
         <textarea name="description" value={fields.description} onChange={change} maxLength={500} rows={3} disabled={dataSaved} />

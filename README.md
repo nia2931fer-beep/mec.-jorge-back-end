@@ -2,7 +2,7 @@
 
 API backend desenvolvida em Python com FastAPI para cadastro de usuários, autenticação por cookie/JWT, controle de acesso por função e recebimento de mensagens de contato.
 
-Esta documentação descreve o estado atual do projeto: **versão 0.8.0**.
+Esta documentação descreve o estado atual do projeto: **versão 0.10.0**.
 
 ## Tecnologias
 
@@ -40,6 +40,8 @@ Esta documentação descreve o estado atual do projeto: **versão 0.8.0**.
 - Cancelamento público de lembretes por token assinado e vencível.
 - Envio por SMTP ou impressão segura no terminal para desenvolvimento.
 - Catálogo público com detalhes de produtos ativos e fotos.
+- Catálogo de serviços da oficina, administrado pelo painel.
+- Novidades e lançamentos com publicação agendada e área privada do cliente.
 - Respostas de erro em português.
 - Documentação interativa em `/docs`.
 
@@ -54,7 +56,9 @@ Esta documentação descreve o estado atual do projeto: **versão 0.8.0**.
 |   |       |-- admin.py
 |   |       |-- autenticacao.py
 |   |       |-- mensagens.py
+|   |       |-- novidades.py
 |   |       |-- produtos.py
+|   |       |-- servicos.py
 |   |       `-- usuarios.py
 |   |-- core/
 |   |   |-- config.py             Leitura e validacao do .env
@@ -72,6 +76,7 @@ Esta documentação descreve o estado atual do projeto: **versão 0.8.0**.
 |   `-- main.py                   Criacao da API e registro das rotas
 |-- frontend-ajustes/             Ajustes de exemplo para o front-end
 |-- scripts/
+|   |-- carregar_servicos.py      Carga inicial dos serviços da oficina
 |   `-- criar_admin.py            Script seguro para criar administradores
 |-- tests/                        Testes automaticos
 |-- .env                         Configuracao local; nao deve ir ao Git
@@ -700,6 +705,80 @@ dependem de componentes compartilhados e módulos de dados do front-end principa
 não fazem parte deste repositório; copie-os para os caminhos correspondentes nesse
 aplicativo e mantenha seus componentes compartilhados existentes.
 
+## Dia 9 — Serviços da oficina
+
+O catálogo de serviços guarda no banco o conteúdo exibido na página pública e permite
+que administradores atualizem descrições e detalhes sem alterar o código.
+
+### Endpoints
+
+```text
+GET    /services             Lista os serviços ativos (público).
+GET    /services/{id}        Detalha um serviço ativo (público).
+GET    /services/all         Lista todos, inclusive ocultos (admin).
+POST   /services             Cadastra (admin).
+PUT    /services/{id}        Edita os campos enviados ou reativa (admin).
+DELETE /services/{id}        Oculta sem apagar do banco (admin).
+```
+
+O cadastro exige título; descrição, detalhes e ícone têm valores padrão. O ícone é
+escolhido de uma lista permitida compartilhada com o front-end. Serviços ocultos e
+inexistentes têm a mesma resposta pública `404`.
+
+Para inserir os seis serviços iniciais sem duplicá-los, execute:
+
+```powershell
+.\venv\Scripts\python.exe -m scripts.carregar_servicos
+```
+
+A rota pública `/services` também pode ser usada sem login. As operações de
+administração exigem o papel `admin`.
+
+## Dia 10 — Novidades e lançamentos
+
+Administradores podem publicar notícias, promoções, avisos e lançamentos. A leitura é
+restrita a usuários autenticados; a escrita e o gerenciamento ficam disponíveis
+somente para administradores.
+
+### Endpoints para usuários autenticados
+
+```text
+GET /news?kind=lancamento&pagina=1
+GET /news/{id}
+```
+
+A listagem retorna até 20 itens por página, dos mais recentes para os mais antigos.
+O filtro `kind` é opcional; os tipos aceitos são `lancamento`, `novidade`, `promocao`
+e `aviso`. Novidades ocultas ou agendadas não aparecem para o cliente e retornam
+`404` no detalhe. Sem login, a API responde `401`.
+
+### Endpoints administrativos
+
+```text
+GET    /news/all
+POST   /news
+PUT    /news/{id}
+DELETE /news/{id}
+POST   /news/{id}/image
+```
+
+O painel pode ver também itens ocultos e agendados. `publishedAt` define a data e hora
+de publicação; uma data futura mantém a novidade fora da área do cliente até chegar
+o horário. A exclusão lógica oculta o item, que pode ser reativado com
+`PUT /news/{id}` e `{"active": true}`.
+
+As fotos usam `multipart/form-data` no campo `file`, com as mesmas validações de
+JPG, PNG ou WebP de até 2 MB. São armazenadas em `uploads/news/`; o caminho guardado
+no banco é relativo e a API devolve a URL completa.
+
+### Telas do front-end
+
+Os exemplos em `frontend-ajustes/` incluem catálogo e detalhes dos serviços, painéis
+administrativos para serviços e novidades, e a área privada `/conta/novidades`.
+`/admin/servicos` e `/admin/novidades` são protegidas para administradores. Consulte
+`frontend-ajustes/LEIAME-FRONT.md` para integrar os arquivos ao aplicativo React
+completo; esta pasta contém os ajustes, não todos os componentes compartilhados do site.
+
 ## Status HTTP utilizados
 
 | Status | Significado |
@@ -741,8 +820,11 @@ Os testes cobrem:
 - Upload, validação e substituição de fotos.
 - Proteção administrativa dos endpoints de produtos.
 - Integração dos produtos com o front-end administrativo.
+- Cadastro, edição, listagem e ocultação de serviços da oficina.
+- Publicação agendada, filtros e permissões das novidades.
+- Upload de fotos de novidades e leitura autenticada pelo cliente.
 
-O projeto atual possui testes automatizados para todas as funcionalidades dos Dias 1 a 7.
+O projeto atual possui testes automatizados para as funcionalidades implementadas até o Dia 10.
 
 ## Scripts úteis
 

@@ -231,42 +231,38 @@ def test_entidade_recusa_nome_vazio_e_active_que_nao_e_booleano():
         produto.atualizar(image="/uploads/products/a.jpg")  # a foto só muda pela rota de envio
 
 
-# ------------------------------ detalhe público (Dia 8) ------------------------------
-def test_detalhe_publico_devolve_produto_ativo_sem_campos_administrativos(admin):
+# ------------------------------ página de detalhe (Dia 8) ------------------------------
+def test_detalhe_publico_devolve_um_produto_com_os_campos_do_front(admin):
     produto_id = criar(admin)["id"]
     admin.post(f"/products/{produto_id}/image", files=foto())
-    admin.post("/auth/logout")
-
+    admin.post("/auth/logout")  # visitante: sem login
     resposta = admin.get(f"/products/{produto_id}")
-
     assert resposta.status_code == 200
     produto = resposta.json()
-    assert set(produto) == CAMPOS_PUBLICOS
-    assert produto["name"] == "Vela de ignição"
+    assert set(produto) == CAMPOS_PUBLICOS  # sem "active": é a saída pública
+    assert produto["name"] == "Vela de ignição" and produto["brand"] == "NGK"
     assert produto["image"].startswith("http://testserver/uploads/products/")
 
 
-def test_detalhe_publico_oculta_produto_inativo_e_inexistente(admin):
+def test_detalhe_de_produto_escondido_ou_inexistente_da_404_para_o_visitante(admin):
     produto_id = criar(admin)["id"]
-    admin.delete(f"/products/{produto_id}")
-
-    escondido = admin.get(f"/products/{produto_id}")
-    inexistente = admin.get("/products/9999")
-
-    assert escondido.status_code == 404
-    assert inexistente.status_code == 404
-    assert escondido.json()["detail"] == inexistente.json()["detail"] == "Produto não encontrado."
+    admin.delete(f"/products/{produto_id}")  # esconde
+    assert admin.get(f"/products/{produto_id}").status_code == 404
+    assert admin.get("/products/9999").status_code == 404
+    assert admin.get("/products/9999").json()["detail"] == "Produto não encontrado."
+    # O admin continua vendo o escondido pela lista do painel (e pode reativar).
     assert [p["id"] for p in admin.get("/products/all").json()] == [produto_id]
 
 
-def test_detalhe_publico_volta_a_funcionar_apos_reativacao(admin):
+def test_detalhe_volta_a_existir_quando_o_produto_e_reativado(admin):
     produto_id = criar(admin)["id"]
     admin.delete(f"/products/{produto_id}")
     admin.put(f"/products/{produto_id}", json={"active": True})
-
     assert admin.get(f"/products/{produto_id}").status_code == 200
 
 
-def test_rota_all_nao_e_interpretada_como_id(cliente):
+def test_all_nao_e_confundido_com_um_id(cliente):
+    # "/products/all" é a rota do painel (exige admin): sem login é 401, nunca 422 de "id inválido".
     assert cliente.get("/products/all").status_code == 401
+    # Um id que não é número é recusado com mensagem em português.
     assert cliente.get("/products/abc").status_code == 422

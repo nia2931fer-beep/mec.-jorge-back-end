@@ -14,19 +14,27 @@ from sqlalchemy.orm import Session
 from app.core.cancelamento import TokenDeCancelamento
 from app.core.config import obter_configuracao
 from app.core.exceptions import AcessoNegado
-from app.core.imagens import ArmazenamentoDeImagens
+from app.core.imagens import SUBPASTA_NOVIDADES, ArmazenamentoDeImagens
 from app.core.envio_email import criar_enviador
 from app.core.limitador import LimitadorDeTentativas
 from app.core.security import HashBcrypt, HashDeSenha
 from app.core.tokens import EmissorDeToken, TokenJWT
 from app.db.database import obter_sessao
 from app.models import Usuario
-from app.repositories import MensagemRepositorio, ProdutoRepositorio, UsuarioRepositorio
+from app.repositories import (
+    MensagemRepositorio,
+    NovidadeRepositorio,
+    ProdutoRepositorio,
+    ServicoDaOficinaRepositorio,
+    UsuarioRepositorio,
+)
 from app.services import (
     AutenticacaoServico,
     LembreteServico,
     MensagemServico,
+    NovidadeServico,
     ProdutoServico,
+    ServicoDaOficinaServico,
     UsuarioServico,
 )
 
@@ -115,6 +123,22 @@ def obter_produto_servico(
 ) -> ProdutoServico:
     """Serviço de produtos, com repositório e armazenamento de fotos injetados."""
     return ProdutoServico(ProdutoRepositorio(sessao), armazenamento)
+
+
+def obter_novidade_servico(sessao: Session = Depends(obter_sessao)) -> NovidadeServico:
+    """Serviço de novidades: o MESMO guardião de fotos, só que na subpasta "news"."""
+    config = obter_configuracao()
+    armazenamento = ArmazenamentoDeImagens(
+        config.pasta_de_uploads, config.url_da_api, SUBPASTA_NOVIDADES
+    )
+    return NovidadeServico(NovidadeRepositorio(sessao), armazenamento)
+
+
+def obter_servico_da_oficina_servico(
+    sessao: Session = Depends(obter_sessao),
+) -> ServicoDaOficinaServico:
+    """Serviço dos serviços da oficina (página "Serviços" e "Saiba mais")."""
+    return ServicoDaOficinaServico(ServicoDaOficinaRepositorio(sessao))
 
 
 def obter_usuario_logado(

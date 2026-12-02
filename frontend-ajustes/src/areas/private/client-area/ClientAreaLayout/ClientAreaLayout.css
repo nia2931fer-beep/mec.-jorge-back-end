@@ -1,0 +1,5 @@
+.client-layout { display: flex; flex-direction: column; }
+.client-layout__tabs { display: flex; gap: 8px; flex-wrap: wrap; padding-top: clamp(16px, 2vw, 24px); }
+.client-layout__tab { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--color-border); font-weight: 700; font-size: 14px; color: var(--color-text-muted); }
+.client-layout__tab:hover { color: var(--color-white); }
+.client-layout__tab.is-active { color: var(--color-white); border-color: var(--color-red); background: var(--color-surface); }

@@ -1,0 +1,12 @@
+.service-form { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; padding: 24px; display: grid; gap: 14px; max-width: 720px; }
+.service-form h2 { font-size: 20px; }
+.service-form label { display: grid; gap: 6px; font-size: 13px; color: var(--color-text-muted); }
+.service-form input, .service-form textarea, .service-form select { padding: 10px 12px; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-black); color: var(--color-white); font: inherit; }
+.service-form textarea { resize: vertical; }
+.service-form__hint { font-size: 12px; }
+.service-form__icon-row { display: flex; gap: 12px; align-items: center; }
+.service-form__icon-row select { flex: 1; }
+.service-form__preview { width: 44px; height: 44px; flex: none; border-radius: 6px; background: var(--color-red); color: var(--color-white); display: grid; place-items: center; }
+.service-form__error { color: var(--color-red); font-weight: 700; }
+.service-form__actions { display: flex; gap: 12px; }
+.service-form__actions .btn { padding: 12px 22px; font-size: 13px; }

@@ -18,7 +18,9 @@ from app.schemas.mensagem import (
     MensagemRecebida,
     PaginaDeMensagens,
 )
+from app.schemas.novidade import NovidadeAdminOut, NovidadeCreate, NovidadeOut, NovidadeUpdate
 from app.schemas.produto import ProdutoAdminOut, ProdutoCreate, ProdutoOut, ProdutoUpdate
+from app.schemas.servico_da_oficina import ServicoAdminOut, ServicoCreate, ServicoOut, ServicoUpdate
 from app.schemas.usuario import UsuarioCreate, UsuarioOut
 
 __all__ = [
@@ -32,11 +34,19 @@ __all__ = [
     "MensagemCreate",
     "MensagemOut",
     "MensagemRecebida",
+    "NovidadeAdminOut",
+    "NovidadeCreate",
+    "NovidadeOut",
+    "NovidadeUpdate",
     "PaginaDeMensagens",
     "ProdutoAdminOut",
     "ProdutoCreate",
     "ProdutoOut",
     "ProdutoUpdate",
+    "ServicoAdminOut",
+    "ServicoCreate",
+    "ServicoOut",
+    "ServicoUpdate",
     "UsuarioCreate",
     "UsuarioOut",
 ]

@@ -5,3 +5,4 @@
 .product-form__error { color: var(--color-red); font-weight: 700; }
 .product-form__actions { display: flex; gap: 12px; }
 .product-form__actions .btn { padding: 12px 22px; font-size: 13px; }
+.product-form__hint { color: var(--color-text-muted); font-size: 12px; }

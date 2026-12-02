@@ -1,0 +1,2 @@
+.client-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.client-header__actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }

@@ -1,0 +1,9 @@
+.news-table__wrap { overflow-x: auto; }
+.news-table { width: 100%; border-collapse: collapse; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden; }
+.news-table th, .news-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+.news-table th { font-size: 12px; text-transform: uppercase; color: var(--color-text-muted); }
+.news-table td small { display: block; color: var(--color-text-muted); }
+.news-table__row--hidden { opacity: .55; }
+.news-table__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.news-table__actions .btn { padding: 8px 14px; font-size: 12px; }
+.news-table__empty { color: var(--color-text-muted); }

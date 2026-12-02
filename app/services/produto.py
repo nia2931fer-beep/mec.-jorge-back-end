@@ -27,13 +27,14 @@ class ProdutoServico:
         return self._repositorio.listar_todos()
 
     def obter_publico(self, produto_id: int) -> Produto:
-        """Obtém um produto ativo para a página de detalhes pública.
+        """Um produto para a página de detalhe do site (Dia 8).
 
-        Produtos ocultos são tratados como inexistentes para visitantes; o admin ainda
-        pode consultá-los pela lista /products/all.
+        Produto ESCONDIDO é tratado como inexistente: o visitante não pode descobrir,
+        pelo endereço, um produto que a Liliam tirou do site. (O admin enxerga os
+        escondidos pela lista /products/all.)
 
         Raises:
-            ProdutoNaoEncontrado: se o id não existe ou o produto está oculto.
+            ProdutoNaoEncontrado: se o id não existe ou o produto está escondido.
         """
         produto = self._obter(produto_id)
         if not produto.active:

@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import PublicLayout from '@/shared/layouts/PublicLayout';
 import AccountLayout from '@/shared/layouts/AccountLayout';
 import ProtectedRoute from '@/shared/auth/ProtectedRoute';
@@ -9,6 +9,7 @@ import AboutPage from '@/areas/public/about/AboutPage';
 import ServicesPage from '@/areas/public/services/ServicesPage';
 import ProductsPage from '@/areas/public/products/ProductsPage';
 import ProductDetailPage from '@/areas/public/products/ProductDetailPage/ProductDetailPage';
+import ServiceDetailPage from '@/areas/public/services/ServiceDetailPage/ServiceDetailPage';
 import ContactPage from '@/areas/public/contact/ContactPage';
 import LoginPage from '@/areas/public/login/LoginPage';
 import NotFoundPage from '@/areas/public/errors/NotFoundPage';
@@ -18,13 +19,18 @@ import CrashTest from '@/shared/errors/CrashTest';
 
 // Área privada
 import ClientAreaPage from '@/areas/private/client-area/ClientAreaPage';
+import AdminLayout from '@/areas/private/admin/AdminLayout/AdminLayout';
 import AdminProductsPage from '@/areas/private/admin/products/AdminProductsPage';
+import AdminServicesPage from '@/areas/private/admin/services/AdminServicesPage';
+import AdminNewsPage from '@/areas/private/admin/news/AdminNewsPage';
+import ClientAreaLayout from '@/areas/private/client-area/ClientAreaLayout/ClientAreaLayout';
+import ClientNewsPage from '@/areas/private/client-area/news/ClientNewsPage';
 
 /**
  * Mapa de rotas, por área e com o código de erro de cada caso:
  *
  *  PÚBLICAS (PublicLayout)
- *    /  /sobre  /servicos  /produtos  /produtos/:id  /contato
+ *    /  /sobre  /servicos  /servicos/:id  /produtos  /produtos/:id  /contato
  *    *                         → 404 (rota inexistente)
  *    /__teste-erro-500         → 500 de teste (apenas em desenvolvimento)
  *
@@ -32,8 +38,11 @@ import AdminProductsPage from '@/areas/private/admin/products/AdminProductsPage'
  *    /login                    → pública
  *    /busca /carrinho /cadastro /recuperar-senha
  *                              → 501 (links que existem na interface, mas a função ainda não foi construída)
- *    /conta                    → privada: 401 sem login
- *    /admin                    → privada: 401 sem login · 403 sem papel "admin" (painel de produtos)
+ *    /conta  /conta/novidades  → privadas: 401 sem login
+ *    /admin                    → privada (admin): vai para /admin/produtos
+ *    /admin/produtos           → privada: 401 sem login · 403 sem papel "admin"
+ *    /admin/servicos           → privada: 401 sem login · 403 sem papel "admin"
+ *    /admin/novidades          → privada: 401 sem login · 403 sem papel "admin"
  */
 export default function App() {
   return (
@@ -42,6 +51,7 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="sobre" element={<AboutPage />} />
         <Route path="servicos" element={<ServicesPage />} />
+        <Route path="servicos/:id" element={<ServiceDetailPage />} />
         <Route path="produtos" element={<ProductsPage />} />
         <Route path="produtos/:id" element={<ProductDetailPage />} />
         <Route path="contato" element={<ContactPage />} />
@@ -61,10 +71,20 @@ export default function App() {
 
         {/* Área privada */}
         <Route element={<ProtectedRoute />}>
-          <Route path="conta" element={<ClientAreaPage />} />
+          {/* Área do cliente: layout com abas. Qualquer usuário logado entra. */}
+          <Route path="conta" element={<ClientAreaLayout />}>
+            <Route index element={<ClientAreaPage />} />
+            <Route path="novidades" element={<ClientNewsPage />} />
+          </Route>
         </Route>
         <Route element={<ProtectedRoute roles={['admin']} />}>
-          <Route path="admin" element={<AdminProductsPage />} />
+          {/* Painel do administrador: um layout com abas e uma rota por aba */}
+          <Route path="admin" element={<AdminLayout />}>
+            <Route index element={<Navigate to="produtos" replace />} />
+            <Route path="produtos" element={<AdminProductsPage />} />
+            <Route path="servicos" element={<AdminServicesPage />} />
+            <Route path="novidades" element={<AdminNewsPage />} />
+          </Route>
         </Route>
       </Route>
     </Routes>

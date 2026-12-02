@@ -1,0 +1,6 @@
+.admin-news { display: flex; flex-direction: column; gap: 24px; }
+.admin-news__header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.admin-news__header h1 { font-size: 28px; }
+.admin-news__header .btn { padding: 12px 20px; font-size: 13px; }
+.admin-news__info { color: var(--color-text-muted); }
+.admin-news__error { color: var(--color-red); font-weight: 700; }

@@ -23,7 +23,7 @@ TAMANHO_MAXIMO_BYTES = 2 * 1024 * 1024
 
 # A subpasta (dentro de UPLOADS_DIR) e o começo do caminho que o banco guarda.
 SUBPASTA_PRODUTOS = "products"
-PREFIXO_DO_CAMINHO = f"/uploads/{SUBPASTA_PRODUTOS}/"
+SUBPASTA_NOVIDADES = "news"  # Dia 10: as fotos das novidades ficam em uploads/news/
 
 
 def extensao_pela_assinatura(dados: bytes) -> str | None:
@@ -45,11 +45,20 @@ def extensao_pela_assinatura(dados: bytes) -> str | None:
 
 
 class ArmazenamentoDeImagens:
-    """Guarda as fotos dos produtos em uma pasta do disco."""
+    """Guarda fotos (de produtos ou de novidades) em uma subpasta do disco.
 
-    def __init__(self, pasta_de_uploads: Path, url_da_api: str) -> None:
-        # Ex.: pasta_de_uploads = Path("uploads"); as fotos ficam em uploads/products/
-        self._pasta = Path(pasta_de_uploads) / SUBPASTA_PRODUTOS
+    A subpasta é um parâmetro (Dia 10): a MESMA classe, com as MESMAS conferências,
+    serve produtos (uploads/products/) e novidades (uploads/news/). Sem informar,
+    continua sendo "products", então o código dos Dias 7 a 9 não muda.
+    """
+
+    def __init__(
+        self, pasta_de_uploads: Path, url_da_api: str, subpasta: str = SUBPASTA_PRODUTOS
+    ) -> None:
+        # Ex.: pasta_de_uploads = Path("uploads"); as fotos ficam em uploads/<subpasta>/
+        self._pasta = Path(pasta_de_uploads) / subpasta
+        # Começo do caminho que o banco guarda, ex.: "/uploads/news/"
+        self._prefixo = f"/uploads/{subpasta}/"
         self._url_da_api = url_da_api.rstrip("/")
 
     def salvar(self, tipo_informado: str | None, dados: bytes) -> str:
@@ -77,15 +86,15 @@ class ArmazenamentoDeImagens:
         # "../" para escrever fora da pasta, ou repetir o nome de outra foto).
         nome = f"{uuid.uuid4().hex}{extensao}"
         (self._pasta / nome).write_bytes(dados)
-        return f"{PREFIXO_DO_CAMINHO}{nome}"
+        return f"{self._prefixo}{nome}"
 
     def apagar(self, caminho: str) -> None:
         """Apaga a foto do disco, se ela for uma das nossas. Não falha se não existir.
 
-        Só mexe em caminhos que começam com "/uploads/products/": assim uma imagem
+        Só mexe em caminhos que começam com o prefixo desta subpasta (ex.: "/uploads/products/"): assim uma imagem
         externa (link http...) ou um valor estranho nunca apaga arquivo nenhum.
         """
-        if not caminho.startswith(PREFIXO_DO_CAMINHO):
+        if not caminho.startswith(self._prefixo):
             return
         # Path(...).name fica só com o nome do arquivo: derruba qualquer "../" no meio.
         (self._pasta / Path(caminho).name).unlink(missing_ok=True)

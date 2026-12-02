@@ -1,0 +1,9 @@
+.news-form { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; padding: 24px; display: grid; gap: 14px; max-width: 720px; }
+.news-form h2 { font-size: 20px; }
+.news-form label { display: grid; gap: 6px; font-size: 13px; color: var(--color-text-muted); }
+.news-form input, .news-form textarea, .news-form select { padding: 10px 12px; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-black); color: var(--color-white); font: inherit; }
+.news-form textarea { resize: vertical; }
+.news-form__hint { font-size: 12px; }
+.news-form__error { color: var(--color-red); font-weight: 700; }
+.news-form__actions { display: flex; gap: 12px; }
+.news-form__actions .btn { padding: 12px 22px; font-size: 13px; }

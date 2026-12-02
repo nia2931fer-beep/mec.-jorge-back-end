@@ -2,7 +2,7 @@
 
   GET    /products              PÚBLICO  produtos ativos (array puro, o que o site lê)
   GET    /products/all          ADMIN    todos, inclusive os escondidos
-  GET    /products/{id}          PÚBLICO  detalhe de um produto ativo (404 se escondido)
+  GET    /products/{id}         PÚBLICO  um produto ativo (página de detalhe; 404 se escondido)
   POST   /products              ADMIN    cadastrar
   PUT    /products/{id}         ADMIN    editar (só o que for enviado); {"active": true} reativa
   DELETE /products/{id}         ADMIN    ESCONDER (não apaga do banco)
@@ -45,7 +45,7 @@ def listar_produtos(servico: ProdutoServico = Depends(obter_produto_servico)) ->
     return [_saida(p, servico, ProdutoOut) for p in servico.listar_publicos()]
 
 
-# "/all" precisa vir antes de GET "/{produto_id}", para não ser interpretada como um id.
+# "/all" é declarada ANTES de "/{produto_id}" (a rota GET de um produto só), veja abaixo.
 @router.get(
     "/all",
     response_model=list[ProdutoAdminOut],
@@ -60,7 +60,8 @@ def listar_todos_os_produtos(
     return [_saida(p, servico, ProdutoAdminOut) for p in servico.listar_todos()]
 
 
-# Só produtos ativos podem ser consultados publicamente; os escondidos retornam 404.
+# ATENÇÃO À ORDEM: "/all" vem ANTES de "/{produto_id}". Se fosse depois, o FastAPI
+# tentaria ler "all" como um id inteiro e responderia 422.
 @router.get(
     "/{produto_id}",
     response_model=ProdutoOut,
@@ -71,7 +72,7 @@ def ver_produto(
     produto_id: int,
     servico: ProdutoServico = Depends(obter_produto_servico),
 ) -> ProdutoOut:
-    """Entrega os dados de um produto ativo para a página pública de detalhe."""
+    """Os dados da página de detalhe: foto, descrição, marca e categoria."""
     return _saida(servico.obter_publico(produto_id), servico, ProdutoOut)
 
 

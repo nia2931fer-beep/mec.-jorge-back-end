@@ -36,6 +36,14 @@ class ProdutoNaoEncontrado(RecursoNaoEncontrado):
     mensagem = "Produto não encontrado."
 
 
+class ServicoNaoEncontrado(RecursoNaoEncontrado):
+    mensagem = "Serviço não encontrado."
+
+
+class NovidadeNaoEncontrada(RecursoNaoEncontrado):
+    mensagem = "Novidade não encontrada."
+
+
 # ---------------------------------------------------------------------
 # Regra de negócio violada — a camada HTTP traduz esta família em 422
 # ---------------------------------------------------------------------

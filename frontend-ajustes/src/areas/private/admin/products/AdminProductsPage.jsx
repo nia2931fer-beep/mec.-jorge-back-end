@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import Button from '@/shared/components/Button/Button';
 import ErrorState from '@/shared/errors/ErrorState/ErrorState';
@@ -10,9 +10,23 @@ import ProductForm from './ProductForm/ProductForm';
 import { hideProduct, listAllProducts, showProduct } from './adminProductsService';
 import './AdminProductsPage.css';
 
+/** Marca provisória que a API usa quando o admin não informa: não vale como sugestão. */
+const MARCA_PADRAO = 'A definir';
+
+/** Valores únicos (sem repetir, em ordem alfabética) de um campo dos produtos. */
+const uniqueSorted = (products, field) => (
+  [...new Set(products.map((p) => p[field]).filter((v) => v && v !== MARCA_PADRAO))]
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+);
+
 /**
  * Painel de produtos (PRIVADO: só administrador; a proteção está em App.jsx).
  * Lista todos os produtos (inclusive escondidos), cadastra, edita, esconde e reativa.
+ *
+ * "NOVOS FILTROS": os filtros do site (marca e categoria) são montados a partir dos
+ * próprios produtos. Então criar um filtro novo = cadastrar um produto com uma categoria
+ * (ou marca) que ainda não existe. Para ajudar, o formulário recebe as categorias e marcas
+ * JÁ usadas como sugestões (evita criar "Filtros" e "Filtro" por engano).
  */
 export default function AdminProductsPage() {
   usePageTitle('Painel · Produtos');
@@ -33,6 +47,9 @@ export default function AdminProductsPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  const categories = useMemo(() => uniqueSorted(state.products, 'category'), [state.products]);
+  const brands = useMemo(() => uniqueSorted(state.products, 'brand'), [state.products]);
+
   // Esconder e reativar são a mesma ação com sentido contrário.
   async function toggle(product) {
     setActionError('');
@@ -50,7 +67,7 @@ export default function AdminProductsPage() {
   }
 
   return (
-    <section className="admin-products container fill">
+    <div className="admin-products">
       <header className="admin-products__header">
         <h1>Produtos</h1>
         {!editing && (
@@ -58,7 +75,17 @@ export default function AdminProductsPage() {
         )}
       </header>
 
-      {editing && <ProductForm product={editing} onSaved={handleSaved} onCancel={() => setEditing(null)} />}
+      {editing && (
+        <ProductForm
+          // key: ao trocar de produto (ou de "novo" para "editar") o formulário recomeça do zero
+          key={editing.id ?? 'novo'}
+          product={editing}
+          categories={categories}
+          brands={brands}
+          onSaved={handleSaved}
+          onCancel={() => setEditing(null)}
+        />
+      )}
 
       {actionError && <p className="admin-products__error" role="alert">{actionError}</p>}
 
@@ -69,6 +96,6 @@ export default function AdminProductsPage() {
       {state.status === 'success' && (
         <ProductTable products={state.products} onEdit={setEditing} onToggle={toggle} />
       )}
-    </section>
+    </div>
   );
 }

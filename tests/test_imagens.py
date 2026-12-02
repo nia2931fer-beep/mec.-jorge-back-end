@@ -118,3 +118,20 @@ def test_url_sem_foto_e_vazia_e_link_externo_fica_como_esta(armazenamento):
 
 def test_url_ignora_barra_sobrando_no_endereco_da_api(tmp_path):
     assert ArmazenamentoDeImagens(tmp_path, "https://api.com/").url("/uploads/products/a.jpg") == "https://api.com/uploads/products/a.jpg"
+
+
+# ------------------------------ subpasta (Dia 10) ------------------------------
+def test_subpasta_news_guarda_em_uploads_news_e_so_apaga_o_que_e_dela(tmp_path):
+    novidades = ArmazenamentoDeImagens(tmp_path, "http://x", "news")
+    produtos = ArmazenamentoDeImagens(tmp_path, "http://x")  # padrão: products
+
+    caminho = novidades.salvar("image/png", PNG)
+    assert caminho.startswith("/uploads/news/")
+    assert len(list((tmp_path / "news").glob("*.png"))) == 1
+
+    # O guardião de produtos NÃO pode apagar uma foto de novidade (prefixo diferente)...
+    produtos.apagar(caminho)
+    assert len(list((tmp_path / "news").glob("*.png"))) == 1
+    # ...e o das novidades pode.
+    novidades.apagar(caminho)
+    assert list((tmp_path / "news").glob("*.png")) == []

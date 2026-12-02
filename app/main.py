@@ -10,9 +10,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routers import admin, autenticacao, lembretes, mensagens, produtos, usuarios
+from app.api.routers import admin, autenticacao, lembretes, mensagens, novidades, produtos, servicos, usuarios
 from app.core.config import obter_configuracao
-from app.core.imagens import SUBPASTA_PRODUTOS
+from app.core.imagens import SUBPASTA_NOVIDADES, SUBPASTA_PRODUTOS
 from app.core.exceptions import (
     AcessoNegado,
     EmailJaCadastrado,
@@ -45,6 +45,7 @@ config.validar()
 # ela é criada aqui, na importação, e não só na hora do primeiro envio de foto.
 PASTA_DE_FOTOS = config.pasta_de_uploads / SUBPASTA_PRODUTOS
 PASTA_DE_FOTOS.mkdir(parents=True, exist_ok=True)
+(config.pasta_de_uploads / SUBPASTA_NOVIDADES).mkdir(parents=True, exist_ok=True)
 
 # Nomes dos campos como a pessoa os entende, usados nas mensagens de erro 422.
 # (O JSON dos produtos usa nomes em inglês, que o front já lê; a mensagem fala português.)
@@ -54,6 +55,14 @@ ROTULOS_DE_CAMPO = {
     "category": "categoria",
     "description": "descrição",
     "active": "ativo",
+    "title": "título",
+    "details": "detalhes",
+    "icon": "ícone",
+    "summary": "resumo",
+    "body": "texto",
+    "kind": "tipo",
+    "published_at": "data de publicação",
+    "publishedAt": "data de publicação",
     "file": "foto",
 }
 
@@ -68,7 +77,7 @@ async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="Todo List API",
     description="Backend do ToDo List — curso Desenvolvedor Full Stack (SENAC).",
-    version="0.8.0",
+    version="0.10.0",
     lifespan=ciclo_de_vida,
 )
 
@@ -149,6 +158,8 @@ app.include_router(admin.router)
 app.include_router(mensagens.router)
 app.include_router(lembretes.router)
 app.include_router(produtos.router)
+app.include_router(servicos.router)
+app.include_router(novidades.router)
 
 # Serve as fotos: GET /uploads/products/arquivo.jpg devolve o arquivo da pasta.
 # Fica DEPOIS dos routers e sem login: são fotos de catálogo, públicas por natureza.
