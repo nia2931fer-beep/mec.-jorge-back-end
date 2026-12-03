@@ -665,6 +665,17 @@ Em produção, aponte `UPLOADS_DIR` para um disco persistente no serviço de hos
 
 O script cria produtos de exemplo somente quando ainda não existem. Não sobrescreve produtos já cadastrados.
 
+Os seis produtos carregados e suas imagens incluídas em `uploads/products/` são:
+
+| Produto | Arquivo da imagem |
+|---|---|
+| Filtro de óleo | `filtro-oleo.jpg` |
+| Filtro de ar | `filtro-ar.jpg` |
+| Pastilha de freio | `pastilha-freio.jpg` |
+| Óleo | `oleo.jpg` |
+| Amortecedor | `amortecedor.jpg` |
+| Bateria | `bateria.jpg` |
+
 ### Ajustes do front-end
 
 A pasta `frontend-ajustes/src/areas/private/admin/products/` contém componentes de exemplo para:
