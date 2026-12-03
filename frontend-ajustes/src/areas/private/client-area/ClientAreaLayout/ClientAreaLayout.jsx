@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { Newspaper, UserRound } from 'lucide-react';
+import { Newspaper, Settings, UserRound } from 'lucide-react';
 import './ClientAreaLayout.css';
 
 /**
@@ -12,6 +12,7 @@ import './ClientAreaLayout.css';
 const ABAS = [
   { to: '/conta', label: 'Minha conta', icon: UserRound, end: true },
   { to: '/conta/novidades', label: 'Novidades', icon: Newspaper },
+  { to: '/conta/dados', label: 'Meus dados', icon: Settings },
 ];
 
 export default function ClientAreaLayout() {

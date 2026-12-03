@@ -1,0 +1,10 @@
+.account { display: grid; gap: 24px; align-content: start; padding-block: clamp(20px, 3vw, 32px); max-width: 640px; }
+.account h1 { font-size: clamp(24px, 3vw, 32px); }
+.account__card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; padding: 24px; display: grid; gap: 14px; }
+.account__card h2 { font-size: 20px; }
+.account__card label { display: grid; gap: 6px; font-size: 13px; color: var(--color-text-muted); }
+.account__card input { padding: 10px 12px; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-black); color: var(--color-white); font: inherit; }
+.account__status { font-weight: 700; }
+.account__status--ok { color: #43E660; }
+.account__status--error { color: var(--color-red); }
+.account__actions .btn { padding: 12px 22px; font-size: 13px; }

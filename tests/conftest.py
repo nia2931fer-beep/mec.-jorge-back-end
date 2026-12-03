@@ -36,7 +36,12 @@ def cliente():
     pytest.importorskip("httpx")
     from fastapi.testclient import TestClient
 
-    from app.api.dependencies import obter_hasher, obter_limitador, obter_limitador_mensagens
+    from app.api.dependencies import (
+        obter_hasher,
+        obter_limitador,
+        obter_limitador_conta,
+        obter_limitador_mensagens,
+    )
     from app.core.limitador import LimitadorDeTentativas
     from app.db.database import Base, criar_tabelas, engine
     from app.main import app
@@ -46,9 +51,11 @@ def cliente():
     criar_tabelas()
     limitador_login = LimitadorDeTentativas()
     limitador_mensagens = LimitadorDeTentativas()
+    limitador_conta = LimitadorDeTentativas()
     app.dependency_overrides[obter_hasher] = lambda: HashFake()
     app.dependency_overrides[obter_limitador] = lambda: limitador_login
     app.dependency_overrides[obter_limitador_mensagens] = lambda: limitador_mensagens
+    app.dependency_overrides[obter_limitador_conta] = lambda: limitador_conta
     with TestClient(app) as navegador:
         yield navegador
     app.dependency_overrides.clear()

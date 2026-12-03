@@ -44,6 +44,17 @@ class Usuario(Base):
         """Informa se o usuário é administrador."""
         return self.papel == PAPEL_ADMIN
 
+    def atualizar_perfil(self, nome: str | None = None, email: str | None = None) -> None:
+        """Altera nome e/ou e-mail (só o que for informado). O papel NUNCA muda por aqui.
+
+        O nome passa pelo @validates; o e-mail é normalizado (minúsculas, sem espaços),
+        igual ao cadastro. Quem confere se o e-mail já é de outra pessoa é o serviço.
+        """
+        if nome is not None:
+            self.nome = nome
+        if email is not None:
+            self.email = self.normalizar_email(email)
+
     def definir_senha(self, senha: str, hasher: HashDeSenha) -> None:
         """Define a senha do usuário, gravando apenas o hash. """
         self._senha_hash = hasher.gerar(senha)

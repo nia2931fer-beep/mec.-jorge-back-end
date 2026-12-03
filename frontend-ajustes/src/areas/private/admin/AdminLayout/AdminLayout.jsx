@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { Newspaper, Package, Wrench } from 'lucide-react';
+import { Newspaper, Package, UserRound, Wrench } from 'lucide-react';
 import './AdminLayout.css';
 
 /**
@@ -16,6 +16,7 @@ const ABAS = [
   { to: '/admin/produtos', label: 'Produtos', icon: Package },
   { to: '/admin/servicos', label: 'Serviços', icon: Wrench },
   { to: '/admin/novidades', label: 'Novidades', icon: Newspaper },
+  { to: '/admin/conta', label: 'Minha conta', icon: UserRound },
 ];
 
 export default function AdminLayout() {

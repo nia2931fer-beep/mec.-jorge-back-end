@@ -23,6 +23,7 @@ import AdminLayout from '@/areas/private/admin/AdminLayout/AdminLayout';
 import AdminProductsPage from '@/areas/private/admin/products/AdminProductsPage';
 import AdminServicesPage from '@/areas/private/admin/services/AdminServicesPage';
 import AdminNewsPage from '@/areas/private/admin/news/AdminNewsPage';
+import AccountSettingsPage from '@/areas/private/account/AccountSettingsPage';
 import ClientAreaLayout from '@/areas/private/client-area/ClientAreaLayout/ClientAreaLayout';
 import ClientNewsPage from '@/areas/private/client-area/news/ClientNewsPage';
 
@@ -38,11 +39,12 @@ import ClientNewsPage from '@/areas/private/client-area/news/ClientNewsPage';
  *    /login                    → pública
  *    /busca /carrinho /cadastro /recuperar-senha
  *                              → 501 (links que existem na interface, mas a função ainda não foi construída)
- *    /conta  /conta/novidades  → privadas: 401 sem login
+ *    /conta  /conta/novidades  /conta/dados → privadas: 401 sem login
  *    /admin                    → privada (admin): vai para /admin/produtos
  *    /admin/produtos           → privada: 401 sem login · 403 sem papel "admin"
  *    /admin/servicos           → privada: 401 sem login · 403 sem papel "admin"
  *    /admin/novidades          → privada: 401 sem login · 403 sem papel "admin"
+ *    /admin/conta              → privada (admin): editar a própria conta (mesma tela de /conta/dados)
  */
 export default function App() {
   return (
@@ -75,6 +77,7 @@ export default function App() {
           <Route path="conta" element={<ClientAreaLayout />}>
             <Route index element={<ClientAreaPage />} />
             <Route path="novidades" element={<ClientNewsPage />} />
+            <Route path="dados" element={<AccountSettingsPage />} />
           </Route>
         </Route>
         <Route element={<ProtectedRoute roles={['admin']} />}>
@@ -84,6 +87,7 @@ export default function App() {
             <Route path="produtos" element={<AdminProductsPage />} />
             <Route path="servicos" element={<AdminServicesPage />} />
             <Route path="novidades" element={<AdminNewsPage />} />
+            <Route path="conta" element={<AccountSettingsPage />} />
           </Route>
         </Route>
       </Route>

@@ -1,4 +1,4 @@
-import { API_URL, getJson, postJson } from '@/shared/services/api';
+import { API_URL, getJson, postJson, putJson } from '@/shared/services/api';
 import { HttpError } from '@/shared/errors/HttpError';
 
 /**
@@ -45,4 +45,27 @@ export async function logout() {
   } catch {
     /* ignora: o usuário já foi deslogado na tela */
   }
+}
+
+/**
+ * Edita a PRÓPRIA conta: PUT /usuarios/me. Serve administrador e cliente.
+ * @param {{name?: string, email?: string, currentPassword?: string}} data
+ *   Só o que foi enviado muda. Trocar o e-mail exige `currentPassword`.
+ * @returns {Promise<{id:number,name:string,email:string,role:string}>} o usuário já atualizado
+ * @throws {HttpError} 409 (e-mail já usado), 422 (senha atual errada ou dado inválido), 429 (tentativas demais)
+ */
+export async function updateProfile({ name, email, currentPassword }) {
+  const corpo = {};
+  if (name !== undefined) corpo.nome = name.trim();
+  if (email !== undefined) corpo.email = email.trim();
+  if (currentPassword) corpo.senhaAtual = currentPassword;
+  return paraUsuarioDoSite(await putJson('/usuarios/me', corpo));
+}
+
+/**
+ * Troca a própria senha: PUT /usuarios/me/senha (a API responde 204, sem corpo).
+ * @throws {HttpError} 422 (senha atual errada, nova igual à atual ou curta demais), 429 (tentativas demais)
+ */
+export async function changePassword({ currentPassword, newPassword }) {
+  await putJson('/usuarios/me/senha', { senhaAtual: currentPassword, senhaNova: newPassword });
 }

@@ -62,6 +62,16 @@ class ValorInvalido(RegraDeNegocioViolada):
 # ---------------------------------------------------------------------
 # Conflito — a camada HTTP traduz em 409
 # ---------------------------------------------------------------------
+class SenhaAtualIncorreta(RegraDeNegocioViolada):
+    """A senha atual informada para confirmar uma mudança de conta não confere (422).
+
+    NÃO é 401 de propósito: a pessoa continua logada, ela só errou a senha DESTE formulário.
+    Um 401 faria o site achar que a sessão acabou.
+    """
+
+    mensagem = "A senha atual está incorreta."
+
+
 class EmailJaCadastrado(ErroDeDominio):
     """RN-01: um e-mail não pode ser usado por dois usuários.
 

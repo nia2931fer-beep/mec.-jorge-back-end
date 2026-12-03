@@ -61,13 +61,22 @@ export function AuthProvider({ children }) {
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignora */ }
   }, []);
 
-  const value = useMemo(() => ({ user, isAuthenticated: !!user, signIn, signOut }), [user, signIn, signOut]);
+  // Atualiza o usuário guardado na tela depois de editar "Minha conta" (o nome do topo muda na hora)
+  const updateUser = useCallback((updated) => {
+    setUser(updated);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(updated)); } catch { /* ignora */ }
+  }, []);
+
+  const value = useMemo(
+    () => ({ user, isAuthenticated: !!user, signIn, signOut, updateUser }),
+    [user, signIn, signOut, updateUser],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 /**
  * Hook para acessar a sessão em qualquer componente:
- * const { user, isAuthenticated, signIn, signOut } = useAuth();
+ * const { user, isAuthenticated, signIn, signOut, updateUser } = useAuth();
  */
 export function useAuth() {
   const context = useContext(AuthContext);

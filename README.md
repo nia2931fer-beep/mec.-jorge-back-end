@@ -2,7 +2,7 @@
 
 API backend desenvolvida em Python com FastAPI para cadastro de usuários, autenticação por cookie/JWT, controle de acesso por função e recebimento de mensagens de contato.
 
-Esta documentação descreve o estado atual do projeto: **versão 0.10.0**.
+Esta documentação descreve o estado atual do projeto: **versão 0.11.0**.
 
 ## Tecnologias
 
@@ -42,6 +42,7 @@ Esta documentação descreve o estado atual do projeto: **versão 0.10.0**.
 - Catálogo público com detalhes de produtos ativos e fotos.
 - Catálogo de serviços da oficina, administrado pelo painel.
 - Novidades e lançamentos com publicação agendada e área privada do cliente.
+- Edição segura do próprio nome, e-mail e senha para clientes e administradores.
 - Respostas de erro em português.
 - Documentação interativa em `/docs`.
 
@@ -779,6 +780,73 @@ administrativos para serviços e novidades, e a área privada `/conta/novidades`
 `frontend-ajustes/LEIAME-FRONT.md` para integrar os arquivos ao aplicativo React
 completo; esta pasta contém os ajustes, não todos os componentes compartilhados do site.
 
+## Dia 11 — Minha conta
+
+Clientes e administradores podem atualizar os próprios dados de acesso. A API identifica
+a conta pela sessão autenticada; não existe parâmetro de ID para escolher outra pessoa.
+O papel (`client` ou `admin`) não pode ser alterado por estes endpoints.
+
+### Atualizar nome e e-mail
+
+```text
+PUT /usuarios/me
+```
+
+Envie somente os campos que deseja alterar:
+
+```json
+{
+  "nome": "Ana Silva"
+}
+```
+
+Alterar somente o nome não exige a senha. Para trocar o e-mail, envie também a senha
+atual para confirmar a operação:
+
+```json
+{
+  "email": "ana.nova@exemplo.com",
+  "senhaAtual": "senha-atual"
+}
+```
+
+O e-mail é normalizado para minúsculas. Se já pertence a outra conta, a API responde
+`409`. Senha atual ausente ou incorreta ao trocar o e-mail responde `422`.
+
+### Trocar senha
+
+```text
+PUT /usuarios/me/senha
+```
+
+Corpo da requisição:
+
+```json
+{
+  "senhaAtual": "senha-atual",
+  "senhaNova": "senha-nova"
+}
+```
+
+A nova senha precisa ter pelo menos 6 caracteres e respeitar o limite de 72 bytes do
+bcrypt; também precisa ser diferente da senha atual. Em caso de sucesso, a resposta é
+`204 No Content`. Erros repetidos ao confirmar a senha atual são limitados: após cinco
+falhas na janela de 15 minutos, a API responde `429`.
+
+As senhas continuam armazenadas somente como hash. A API não devolve senha nem hash
+nas respostas.
+
+### Telas do front-end
+
+A tela compartilhada “Meus dados” permite editar perfil e senha:
+
+- `/conta/dados`: cliente ou administrador autenticado.
+- `/admin/conta`: somente administrador.
+
+A tela atualiza o nome exibido no contexto de autenticação após salvar. Os arquivos de
+integração estão em `frontend-ajustes/src/areas/private/account/`; consulte
+`frontend-ajustes/LEIAME-FRONT.md` para aplicá-los ao front-end completo.
+
 ## Status HTTP utilizados
 
 | Status | Significado |
@@ -823,8 +891,10 @@ Os testes cobrem:
 - Cadastro, edição, listagem e ocultação de serviços da oficina.
 - Publicação agendada, filtros e permissões das novidades.
 - Upload de fotos de novidades e leitura autenticada pelo cliente.
+- Edição de perfil e troca de senha próprias, incluindo permissões, senha atual,
+  e-mail duplicado e limitação de tentativas.
 
-O projeto atual possui testes automatizados para as funcionalidades implementadas até o Dia 10.
+O projeto atual possui testes automatizados para as funcionalidades implementadas até o Dia 11.
 
 ## Scripts úteis
 

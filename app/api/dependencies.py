@@ -49,6 +49,15 @@ _limitador = LimitadorDeTentativas()
 _limitador_mensagens = LimitadorDeTentativas()
 
 
+# Terceiro limitador: só para a senha atual digitada em "Minha conta" (Dia 11).
+_limitador_conta = LimitadorDeTentativas()
+
+
+def obter_limitador_conta() -> LimitadorDeTentativas:
+    """Limitador de erros da senha atual ao editar a conta (substituível nos testes)."""
+    return _limitador_conta
+
+
 def obter_hasher() -> HashDeSenha:
     """Implementação de hash usada pela aplicação.
 
@@ -77,9 +86,10 @@ def obter_emissor_de_token() -> EmissorDeToken:
 def obter_usuario_servico(
     sessao: Session = Depends(obter_sessao),
     hasher: HashDeSenha = Depends(obter_hasher),
+    limitador: LimitadorDeTentativas = Depends(obter_limitador_conta),
 ) -> UsuarioServico:
-    """Serviço de usuários, com repositório e hasher já injetados."""
-    return UsuarioServico(UsuarioRepositorio(sessao), hasher)
+    """Serviço de usuários, com repositório, hasher e limitador já injetados."""
+    return UsuarioServico(UsuarioRepositorio(sessao), hasher, limitador)
 
 
 def obter_autenticacao_servico(

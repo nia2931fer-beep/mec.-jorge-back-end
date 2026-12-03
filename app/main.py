@@ -61,6 +61,13 @@ ROTULOS_DE_CAMPO = {
     "summary": "resumo",
     "body": "texto",
     "kind": "tipo",
+    "email": "e-mail",
+    "senha": "senha",
+    "senha_atual": "senha atual",
+    "senhaAtual": "senha atual",
+    "senha_nova": "nova senha",
+    "senhaNova": "nova senha",
+    "nome": "nome",
     "published_at": "data de publicação",
     "publishedAt": "data de publicação",
     "file": "foto",
@@ -77,7 +84,7 @@ async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="Todo List API",
     description="Backend do ToDo List — curso Desenvolvedor Full Stack (SENAC).",
-    version="0.10.0",
+    version="0.11.0",
     lifespan=ciclo_de_vida,
 )
 

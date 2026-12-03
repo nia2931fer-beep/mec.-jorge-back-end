@@ -21,7 +21,7 @@ from app.schemas.mensagem import (
 from app.schemas.novidade import NovidadeAdminOut, NovidadeCreate, NovidadeOut, NovidadeUpdate
 from app.schemas.produto import ProdutoAdminOut, ProdutoCreate, ProdutoOut, ProdutoUpdate
 from app.schemas.servico_da_oficina import ServicoAdminOut, ServicoCreate, ServicoOut, ServicoUpdate
-from app.schemas.usuario import UsuarioCreate, UsuarioOut
+from app.schemas.usuario import PerfilUpdate, SenhaUpdate, UsuarioCreate, UsuarioOut
 
 __all__ = [
     "CancelarLembretesIn",
@@ -39,6 +39,8 @@ __all__ = [
     "NovidadeOut",
     "NovidadeUpdate",
     "PaginaDeMensagens",
+    "PerfilUpdate",
+    "SenhaUpdate",
     "ProdutoAdminOut",
     "ProdutoCreate",
     "ProdutoOut",
