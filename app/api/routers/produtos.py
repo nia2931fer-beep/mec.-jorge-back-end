@@ -17,7 +17,7 @@ from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, Depends, File, UploadFile, status
 
-from app.api.dependencies import exigir_admin, obter_produto_servico
+from app.api.dependencies import exigir_admin, exigir_origem_confiavel, obter_produto_servico
 from app.core.imagens import TAMANHO_MAXIMO_BYTES
 from app.models import Produto, Usuario
 from app.schemas import ProdutoAdminOut, ProdutoCreate, ProdutoOut, ProdutoUpdate
@@ -137,6 +137,7 @@ def esconder_produto(
 def enviar_foto(
     produto_id: int,
     _admin: Annotated[Usuario, Depends(exigir_admin)],
+    _origem: Annotated[None, Depends(exigir_origem_confiavel)],
     file: Annotated[UploadFile, File(description="JPG, PNG ou WebP, até 2 MB")],
     servico: ProdutoServico = Depends(obter_produto_servico),
 ) -> ProdutoAdminOut:

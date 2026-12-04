@@ -39,6 +39,7 @@ def criar(cliente, **mudancas):
 @pytest.fixture
 def admin(cliente):
     entrar_como_admin(cliente)
+    cliente.headers["Origin"] = "http://localhost:5173"
     return cliente
 
 
@@ -203,6 +204,17 @@ def test_foto_exige_login_de_admin(cliente):
     cadastrar(cliente)
     entrar(cliente)
     assert cliente.post("/products/1/image", files=foto()).status_code == 403
+
+
+def test_foto_recusa_origem_nao_autorizada(admin):
+    produto_id = criar(admin)["id"]
+    resposta = admin.post(
+        f"/products/{produto_id}/image",
+        files=foto(),
+        headers={"Origin": "https://site-malicioso.example"},
+    )
+    assert resposta.status_code == 403
+    assert admin.get("/products").json()[0]["image"] == ""
 
 
 # ------------------------------ seed e entidade ------------------------------

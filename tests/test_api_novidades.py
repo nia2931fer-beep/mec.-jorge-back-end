@@ -47,6 +47,7 @@ def trocar_para_cliente_comum(cliente):
 @pytest.fixture
 def admin(cliente):
     entrar_como_admin(cliente)
+    cliente.headers["Origin"] = "http://localhost:5173"
     return cliente
 
 
@@ -186,6 +187,17 @@ def test_foto_valida_vira_url_completa_em_news(admin):
     resposta = admin.post(f"/news/{nova['id']}/image", files={"file": ("a.png", PNG, "image/png")})
     assert resposta.status_code == 200
     assert resposta.json()["image"].startswith("http://testserver/uploads/news/")
+
+
+def test_foto_da_novidade_recusa_origem_nao_autorizada(admin):
+    nova = criar(admin)
+    resposta = admin.post(
+        f"/news/{nova['id']}/image",
+        files={"file": ("a.png", PNG, "image/png")},
+        headers={"Origin": "https://site-malicioso.example"},
+    )
+    assert resposta.status_code == 403
+    assert admin.get(f"/news/{nova['id']}").json()["image"] == ""
 
 
 def test_foto_falsa_ou_de_tipo_errado_da_400(admin):

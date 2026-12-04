@@ -8,7 +8,7 @@ nenhuma rota.
 
 from typing import Annotated
 
-from fastapi import Cookie, Depends
+from fastapi import Cookie, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.core.cancelamento import TokenDeCancelamento
@@ -90,6 +90,13 @@ def obter_limitador() -> LimitadorDeTentativas:
 def obter_limitador_mensagens() -> LimitadorDeTentativas:
     """Limitador de envios do formulário de contato (substituível nos testes)."""
     return _limitador_mensagens
+
+
+def exigir_origem_confiavel(request: Request) -> None:
+    """Bloqueia uploads de imagem iniciados por uma origem não autorizada."""
+    origem = request.headers.get("origin")
+    if origem not in obter_configuracao().origens:
+        raise AcessoNegado("A origem desta solicitação não é autorizada.")
 
 
 def obter_emissor_de_token() -> EmissorDeToken:
