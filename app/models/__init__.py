@@ -10,6 +10,14 @@ from app.models.mensagem import Mensagem
 from app.models.novidade import Novidade
 from app.models.produto import Produto
 from app.models.servico_da_oficina import ServicoDaOficina
+from app.models.token_redefinicao_senha import TokenRedefinicaoSenha
 from app.models.usuario import Usuario
 
-__all__ = ["Mensagem", "Novidade", "Produto", "ServicoDaOficina", "Usuario"]
+__all__ = [
+    "Mensagem",
+    "Novidade",
+    "Produto",
+    "ServicoDaOficina",
+    "TokenRedefinicaoSenha",
+    "Usuario",
+]

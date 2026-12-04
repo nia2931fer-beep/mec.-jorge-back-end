@@ -9,6 +9,7 @@ from app.repositories.mensagem import MensagemRepositorio
 from app.repositories.novidade import NovidadeRepositorio
 from app.repositories.produto import ProdutoRepositorio
 from app.repositories.servico_da_oficina import ServicoDaOficinaRepositorio
+from app.repositories.token_redefinicao_senha import TokenRedefinicaoSenhaRepositorio
 from app.repositories.usuario import UsuarioRepositorio
 
 __all__ = [
@@ -17,5 +18,6 @@ __all__ = [
     "ProdutoRepositorio",
     "RepositorioBase",
     "ServicoDaOficinaRepositorio",
+    "TokenRedefinicaoSenhaRepositorio",
     "UsuarioRepositorio",
 ]

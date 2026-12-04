@@ -8,7 +8,11 @@ estes schemas fazem a tradução automaticamente, pelo `alias_generator`.
 camelCase quanto o nome em Python na entrada.
 """
 
-from app.schemas.autenticacao import LoginIn
+from app.schemas.autenticacao import (
+    LoginIn,
+    RedefinirSenhaIn,
+    SolicitarRedefinicaoSenhaIn,
+)
 from app.schemas.base import DataHoraUTC, EsquemaDeEntrada, EsquemaDeSaida
 from app.schemas.lembrete import CancelarLembretesIn, ConfirmacaoOut
 from app.schemas.mensagem import (
@@ -45,10 +49,12 @@ __all__ = [
     "ProdutoCreate",
     "ProdutoOut",
     "ProdutoUpdate",
+    "RedefinirSenhaIn",
     "ServicoAdminOut",
     "ServicoCreate",
     "ServicoOut",
     "ServicoUpdate",
+    "SolicitarRedefinicaoSenhaIn",
     "UsuarioCreate",
     "UsuarioOut",
 ]

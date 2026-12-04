@@ -5,8 +5,13 @@ import smtplib
 import pytest
 
 from app.core import envio_email
-from app.core.config import Configuracao
-from app.core.envio_email import EnviadorNoConsole, EnviadorSMTP, criar_enviador
+from app.core.config import Configuracao, ConfiguracaoInvalida
+from app.core.envio_email import (
+    EnviadorNoConsole,
+    EnviadorResend,
+    EnviadorSMTP,
+    criar_enviador,
+)
 from app.core.exceptions import EmailNaoEnviado
 
 
@@ -73,6 +78,48 @@ def test_sem_smtp_host_usa_o_console():
 def test_com_smtp_host_usa_smtp():
     config = Configuracao(smtp_host="smtp.exemplo.com", smtp_usuario="u", email_remetente="j@x.com")
     assert isinstance(criar_enviador(config), EnviadorSMTP)
+
+
+def test_com_chave_resend_usa_api_https(monkeypatch):
+    chamadas = []
+
+    class Resposta:
+        def raise_for_status(self):
+            return None
+
+    def post(url, **kwargs):
+        chamadas.append((url, kwargs))
+        return Resposta()
+
+    monkeypatch.setattr(envio_email.httpx, "post", post)
+    config = Configuracao(resend_api_key="chave-de-teste", email_remetente="Jorge <j@x.com>")
+    enviador = criar_enviador(config)
+    assert isinstance(enviador, EnviadorResend)
+    enviador.enviar("ana@exemplo.com", "Assunto", "Corpo")
+    assert chamadas[0][0] == EnviadorResend.URL_API
+    assert chamadas[0][1]["headers"]["Authorization"] == "Bearer chave-de-teste"
+    assert chamadas[0][1]["json"] == {
+        "from": "Jorge <j@x.com>",
+        "to": ["ana@exemplo.com"],
+        "subject": "Assunto",
+        "text": "Corpo",
+    }
+
+
+def test_falha_http_do_resend_vira_email_nao_enviado(monkeypatch):
+    def post(*_args, **_kwargs):
+        raise envio_email.httpx.TimeoutException("tempo esgotado")
+
+    monkeypatch.setattr(envio_email.httpx, "post", post)
+    with pytest.raises(EmailNaoEnviado):
+        EnviadorResend("chave-de-teste", "Jorge <j@x.com>").enviar(
+            "ana@exemplo.com", "Assunto", "Corpo"
+        )
+
+
+def test_recuperacao_nao_permite_enviador_de_console():
+    with pytest.raises(ConfiguracaoInvalida, match="RESEND_API_KEY ou SMTP_HOST"):
+        criar_enviador(Configuracao(), permitir_console=False)
 
 
 def test_console_mostra_o_email(capsys):

@@ -12,6 +12,8 @@ import ProductDetailPage from '@/areas/public/products/ProductDetailPage/Product
 import ServiceDetailPage from '@/areas/public/services/ServiceDetailPage/ServiceDetailPage';
 import ContactPage from '@/areas/public/contact/ContactPage';
 import LoginPage from '@/areas/public/login/LoginPage';
+import ForgotPasswordPage from '@/areas/public/login/ForgotPasswordPage';
+import ResetPasswordPage from '@/areas/public/login/ResetPasswordPage';
 import NotFoundPage from '@/areas/public/errors/NotFoundPage';
 import FeatureUnavailablePage from '@/areas/public/errors/FeatureUnavailablePage';
 
@@ -37,8 +39,9 @@ import ClientNewsPage from '@/areas/private/client-area/news/ClientNewsPage';
  *
  *  CONTA (AccountLayout)
  *    /login                    → pública
- *    /busca /carrinho /cadastro /recuperar-senha
- *                              → 501 (links que existem na interface, mas a função ainda não foi construída)
+ *    /busca /carrinho /cadastro → 501 (links ainda sem função)
+ *    /recuperar-senha           → solicitar link por e-mail
+ *    /redefinir-senha           → escolher nova senha com token
  *    /conta  /conta/novidades  /conta/dados → privadas: 401 sem login
  *    /admin                    → privada (admin): vai para /admin/produtos
  *    /admin/produtos           → privada: 401 sem login · 403 sem papel "admin"
@@ -69,7 +72,8 @@ export default function App() {
         <Route path="busca" element={<FeatureUnavailablePage feature="Busca no site" />} />
         <Route path="carrinho" element={<FeatureUnavailablePage feature="Carrinho de compras" />} />
         <Route path="cadastro" element={<FeatureUnavailablePage feature="Cadastro de conta" />} />
-        <Route path="recuperar-senha" element={<FeatureUnavailablePage feature="Recuperação de senha" />} />
+        <Route path="recuperar-senha" element={<ForgotPasswordPage />} />
+        <Route path="redefinir-senha" element={<ResetPasswordPage />} />
 
         {/* Área privada */}
         <Route element={<ProtectedRoute />}>

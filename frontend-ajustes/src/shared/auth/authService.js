@@ -69,3 +69,19 @@ export async function updateProfile({ name, email, currentPassword }) {
 export async function changePassword({ currentPassword, newPassword }) {
   await putJson('/usuarios/me/senha', { senhaAtual: currentPassword, senhaNova: newPassword });
 }
+
+/**
+ * Solicita um link de redefinição. A resposta é genérica, exista ou não a conta.
+ * @param {string} email
+ */
+export async function requestPasswordReset(email) {
+  return postJson('/auth/forgot-password', { email: email.trim() });
+}
+
+/**
+ * Define uma senha nova usando o token de uso único enviado por e-mail.
+ * @param {{token: string, newPassword: string}} data
+ */
+export async function resetPassword({ token, newPassword }) {
+  await postJson('/auth/reset-password', { token, senhaNova: newPassword });
+}

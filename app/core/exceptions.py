@@ -145,6 +145,12 @@ class EmailNaoEnviado(ErroDeDominio):
     mensagem = "Não foi possível enviar o e-mail."
 
 
+class TokenRedefinicaoInvalido(ErroDeDominio):
+    """Token de redefinição de senha inexistente, vencido ou já utilizado."""
+
+    mensagem = "O link de redefinição é inválido ou expirou."
+
+
 # ---------------------------------------------------------------------
 # Produtos (Dia 7)
 # ---------------------------------------------------------------------

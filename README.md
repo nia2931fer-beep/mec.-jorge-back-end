@@ -2,7 +2,7 @@
 
 API backend desenvolvida em Python com FastAPI para cadastro de usuários, autenticação por cookie/JWT, controle de acesso por função e recebimento de mensagens de contato.
 
-Esta documentação descreve o estado atual do projeto: **versão 0.11.0**.
+Esta documentação descreve o estado atual do projeto: **versão 0.12.0**.
 
 ## Tecnologias
 
@@ -25,6 +25,7 @@ Esta documentação descreve o estado atual do projeto: **versão 0.11.0**.
 - E-mail único, armazenado de forma normalizada.
 - Senhas protegidas com bcrypt.
 - Login por e-mail e senha.
+- Recuperação de senha por e-mail com link temporário e de uso único.
 - Cadastro com login automático e criação imediata de sessão.
 - Sessão registrada em cookie HTTP-only com validade de 120 minutos.
 - Perfil do usuário logado em `/auth/me`.
@@ -858,12 +859,43 @@ A tela atualiza o nome exibido no contexto de autenticação após salvar. Os ar
 integração estão em `frontend-ajustes/src/areas/private/account/`; consulte
 `frontend-ajustes/LEIAME-FRONT.md` para aplicá-los ao front-end completo.
 
+## Dia 12 — Recuperação de senha
+
+O fluxo público usa:
+
+```text
+POST /auth/forgot-password
+POST /auth/reset-password
+```
+
+O primeiro endpoint sempre responde `202` com a mesma mensagem, exista ou não uma
+conta para o e-mail. Para receber o link, configure no `.env`:
+
+```env
+RESEND_API_KEY=sua-chave-do-resend
+EMAIL_REMETENTE="Mecânico Jorge <contato@seudominio.com>"
+FRONTEND_URL=https://seu-site.com
+REDEFINICAO_EXPIRA_MINUTOS=30
+```
+
+`EMAIL_REMETENTE` deve estar verificado no Resend. Se `RESEND_API_KEY` estiver vazio,
+a API usa as configurações SMTP existentes. A recuperação exige um provedor real;
+ela nunca imprime o link no terminal. Guarde a chave em `.env` local ou no gerenciador
+de segredos da hospedagem, nunca no código, no `.env.example` ou no Git.
+
+O link leva para `/redefinir-senha` com o token no fragmento da URL, que não é enviado
+ao servidor web nos pedidos da página. O token aleatório expira em 30 minutos por
+padrão (configurável entre 5 e 60), é armazenado somente como hash e só pode ser
+consumido uma vez. Pedidos e confirmações têm limite de tentativas. Respostas do
+pedido não revelam se o endereço existe; falhas do provedor ficam no log do servidor.
+
 ## Status HTTP utilizados
 
 | Status | Significado |
 |---|---|
 | 200 | Operação concluída |
 | 201 | Cadastro ou mensagem criado |
+| 202 | Solicitação aceita |
 | 204 | Operação concluída sem corpo de resposta |
 | 400 | Erro geral de dominio |
 | 401 | Login necessário ou sessão invalida |
@@ -904,8 +936,9 @@ Os testes cobrem:
 - Upload de fotos de novidades e leitura autenticada pelo cliente.
 - Edição de perfil e troca de senha próprias, incluindo permissões, senha atual,
   e-mail duplicado e limitação de tentativas.
+- Recuperação de senha, token de uso único, validade, limite de tentativas e envio via Resend.
 
-O projeto atual possui testes automatizados para as funcionalidades implementadas até o Dia 11.
+O projeto atual possui testes automatizados para as funcionalidades implementadas até o Dia 12.
 
 ## Scripts úteis
 

@@ -15,7 +15,7 @@ from app.core.cancelamento import TokenDeCancelamento
 from app.core.config import obter_configuracao
 from app.core.exceptions import AcessoNegado
 from app.core.imagens import SUBPASTA_NOVIDADES, ArmazenamentoDeImagens
-from app.core.envio_email import criar_enviador
+from app.core.envio_email import EnviadorDeEmail, criar_enviador
 from app.core.limitador import LimitadorDeTentativas
 from app.core.security import HashBcrypt, HashDeSenha
 from app.core.tokens import EmissorDeToken, TokenJWT
@@ -25,6 +25,7 @@ from app.repositories import (
     MensagemRepositorio,
     NovidadeRepositorio,
     ProdutoRepositorio,
+    TokenRedefinicaoSenhaRepositorio,
     ServicoDaOficinaRepositorio,
     UsuarioRepositorio,
 )
@@ -34,6 +35,7 @@ from app.services import (
     MensagemServico,
     NovidadeServico,
     ProdutoServico,
+    RecuperacaoSenhaServico,
     ServicoDaOficinaServico,
     UsuarioServico,
 )
@@ -51,6 +53,19 @@ _limitador_mensagens = LimitadorDeTentativas()
 
 # Terceiro limitador: só para a senha atual digitada em "Minha conta" (Dia 11).
 _limitador_conta = LimitadorDeTentativas()
+
+# Limitador separado para solicitação e confirmação de redefinição de senha.
+_limitador_redefinicao = LimitadorDeTentativas()
+
+
+def obter_limitador_redefinicao() -> LimitadorDeTentativas:
+    """Limitador das rotas públicas de redefinição (substituível nos testes)."""
+    return _limitador_redefinicao
+
+
+def obter_enviador_de_email_recuperacao() -> EnviadorDeEmail:
+    """Exige provedor real para nunca imprimir links de redefinição no console."""
+    return criar_enviador(obter_configuracao(), permitir_console=False)
 
 
 def obter_limitador_conta() -> LimitadorDeTentativas:
@@ -100,6 +115,25 @@ def obter_autenticacao_servico(
 ) -> AutenticacaoServico:
     """Serviço de autenticação, com todos os colaboradores injetados."""
     return AutenticacaoServico(UsuarioRepositorio(sessao), hasher, emissor, limitador)
+
+
+def obter_recuperacao_senha_servico(
+    sessao: Session = Depends(obter_sessao),
+    hasher: HashDeSenha = Depends(obter_hasher),
+    enviador: EnviadorDeEmail = Depends(obter_enviador_de_email_recuperacao),
+    limitador: LimitadorDeTentativas = Depends(obter_limitador_redefinicao),
+) -> RecuperacaoSenhaServico:
+    """Monta o serviço de redefinição com banco, e-mail e configuração."""
+    config = obter_configuracao()
+    return RecuperacaoSenhaServico(
+        UsuarioRepositorio(sessao),
+        TokenRedefinicaoSenhaRepositorio(sessao),
+        hasher,
+        enviador,
+        limitador,
+        config.url_do_frontend,
+        config.redefinicao_expira_minutos,
+    )
 
 
 def obter_mensagem_servico(
