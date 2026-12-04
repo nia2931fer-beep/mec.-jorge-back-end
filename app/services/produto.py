@@ -26,6 +26,10 @@ class ProdutoServico:
         """Todos, inclusive os escondidos (painel do admin)."""
         return self._repositorio.listar_todos()
 
+    def buscar_publicos(self, termo: str) -> list[Produto]:
+        """Busca somente produtos ativos, sem expor itens escondidos do painel."""
+        return self._repositorio.buscar_publicos(termo)
+
     def obter_publico(self, produto_id: int) -> Produto:
         """Um produto para a página de detalhe do site (Dia 8).
 

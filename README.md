@@ -589,6 +589,15 @@ Os campos em inglês usados pela API são:
 
 ### Endpoints públicos
 
+Pesquisa por produtos e serviços ativos (não exige login):
+
+```text
+GET /search?q=oleo
+```
+
+O termo precisa ter de 2 a 100 caracteres. A resposta contém `products` e
+`services`; itens ocultos pelo administrador não são incluídos.
+
 ```text
 GET /products
 ```

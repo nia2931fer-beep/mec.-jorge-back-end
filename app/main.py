@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routers import admin, autenticacao, lembretes, mensagens, novidades, produtos, servicos, usuarios
+from app.api.routers import admin, autenticacao, busca, lembretes, mensagens, novidades, produtos, servicos, usuarios
 from app.core.config import obter_configuracao
 from app.core.imagens import SUBPASTA_NOVIDADES, SUBPASTA_PRODUTOS
 from app.core.exceptions import (
@@ -161,6 +161,7 @@ async def tratar_erro_de_validacao(
 
 app.include_router(usuarios.router)
 app.include_router(autenticacao.router)
+app.include_router(busca.router)
 app.include_router(admin.router)
 app.include_router(mensagens.router)
 app.include_router(lembretes.router)

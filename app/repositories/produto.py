@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 
 from app.models import Produto
 from app.repositories.base import RepositorioBase
@@ -28,6 +28,30 @@ class ProdutoRepositorio(RepositorioBase[Produto]):
         """Todos os produtos, inclusive os escondidos (o painel precisa deles para reativar)."""
         return self._sessao.query(Produto).order_by(Produto.id).all()
 
+    def buscar_publicos(self, termo: str) -> list[Produto]:
+        """Busca produtos ativos em nome, marca, categoria ou descrição."""
+        padrao = _padrao_de_busca(termo)
+        return (
+            self._sessao.query(Produto)
+            .filter(
+                Produto.active.is_(True),
+                or_(
+                    Produto.name.ilike(padrao, escape="\\"),
+                    Produto.brand.ilike(padrao, escape="\\"),
+                    Produto.category.ilike(padrao, escape="\\"),
+                    Produto.description.ilike(padrao, escape="\\"),
+                ),
+            )
+            .order_by(Produto.id)
+            .all()
+        )
+
     def contar(self) -> int:
         """Quantos produtos existem (usado pelo seed para não duplicar)."""
         return self._sessao.query(func.count(Produto.id)).scalar() or 0
+
+
+def _padrao_de_busca(termo: str) -> str:
+    """Escapa curingas SQL para que a busca trate a entrada como texto literal."""
+    literal = termo.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{literal}%"

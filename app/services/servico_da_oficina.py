@@ -24,6 +24,10 @@ class ServicoDaOficinaServico:
         """Todos, inclusive os escondidos (painel do admin)."""
         return self._repositorio.listar_todos()
 
+    def buscar_publicos(self, termo: str) -> list[ServicoDaOficina]:
+        """Busca somente serviços ativos, sem expor itens escondidos do painel."""
+        return self._repositorio.buscar_publicos(termo)
+
     def obter_publico(self, servico_id: int) -> ServicoDaOficina:
         """Um serviço para a tela "Saiba mais". Escondido = inexistente (404).
 

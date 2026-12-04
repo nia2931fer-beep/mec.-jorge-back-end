@@ -14,6 +14,7 @@ from app.schemas.autenticacao import (
     SolicitarRedefinicaoSenhaIn,
 )
 from app.schemas.base import DataHoraUTC, EsquemaDeEntrada, EsquemaDeSaida
+from app.schemas.busca import ResultadosBusca
 from app.schemas.lembrete import CancelarLembretesIn, ConfirmacaoOut
 from app.schemas.mensagem import (
     ContagemOut,
@@ -50,6 +51,7 @@ __all__ = [
     "ProdutoOut",
     "ProdutoUpdate",
     "RedefinirSenhaIn",
+    "ResultadosBusca",
     "ServicoAdminOut",
     "ServicoCreate",
     "ServicoOut",
