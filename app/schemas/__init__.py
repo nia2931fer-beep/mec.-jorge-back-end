@@ -8,13 +8,17 @@ estes schemas fazem a tradução automaticamente, pelo `alias_generator`.
 camelCase quanto o nome em Python na entrada.
 """
 
-from app.schemas.autenticacao import (
-    LoginIn,
-    RedefinirSenhaIn,
-    SolicitarRedefinicaoSenhaIn,
-)
+from app.schemas.autenticacao import LoginIn
 from app.schemas.base import DataHoraUTC, EsquemaDeEntrada, EsquemaDeSaida
-from app.schemas.busca import ResultadosBusca
+from app.schemas.caixa import (
+    CancelamentoIn,
+    MesOut,
+    MovimentoCreate,
+    MovimentoOut,
+    SemanaOut,
+    SituacaoOut,
+    TotaisOut,
+)
 from app.schemas.lembrete import CancelarLembretesIn, ConfirmacaoOut
 from app.schemas.mensagem import (
     ContagemOut,
@@ -29,6 +33,7 @@ from app.schemas.servico_da_oficina import ServicoAdminOut, ServicoCreate, Servi
 from app.schemas.usuario import PerfilUpdate, SenhaUpdate, UsuarioCreate, UsuarioOut
 
 __all__ = [
+    "CancelamentoIn",
     "CancelarLembretesIn",
     "ConfirmacaoOut",
     "ContagemOut",
@@ -37,6 +42,9 @@ __all__ = [
     "EsquemaDeSaida",
     "LoginIn",
     "MensagemCreate",
+    "MesOut",
+    "MovimentoCreate",
+    "MovimentoOut",
     "MensagemOut",
     "MensagemRecebida",
     "NovidadeAdminOut",
@@ -44,19 +52,19 @@ __all__ = [
     "NovidadeOut",
     "NovidadeUpdate",
     "PaginaDeMensagens",
+    "SemanaOut",
+    "SituacaoOut",
+    "TotaisOut",
     "PerfilUpdate",
     "SenhaUpdate",
     "ProdutoAdminOut",
     "ProdutoCreate",
     "ProdutoOut",
     "ProdutoUpdate",
-    "RedefinirSenhaIn",
-    "ResultadosBusca",
     "ServicoAdminOut",
     "ServicoCreate",
     "ServicoOut",
     "ServicoUpdate",
-    "SolicitarRedefinicaoSenhaIn",
     "UsuarioCreate",
     "UsuarioOut",
 ]

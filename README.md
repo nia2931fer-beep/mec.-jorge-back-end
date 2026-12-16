@@ -25,7 +25,6 @@ Esta documentação descreve o estado atual do projeto: **versão 0.12.0**.
 - E-mail único, armazenado de forma normalizada.
 - Senhas protegidas com bcrypt.
 - Login por e-mail e senha.
-- Recuperação de senha por e-mail com link temporário e de uso único.
 - Cadastro com login automático e criação imediata de sessão.
 - Sessão registrada em cookie HTTP-only com validade de 120 minutos.
 - Perfil do usuário logado em `/auth/me`.
@@ -43,6 +42,8 @@ Esta documentação descreve o estado atual do projeto: **versão 0.12.0**.
 - Catálogo público com detalhes de produtos ativos e fotos.
 - Catálogo de serviços da oficina, administrado pelo painel.
 - Novidades e lançamentos com publicação agendada e área privada do cliente.
+- Controle administrativo de caixa, com lançamentos, cancelamento e visão mensal.
+- Exportação mensal do caixa para uma planilha Excel com resumo e semanas.
 - Edição segura do próprio nome, e-mail e senha para clientes e administradores.
 - Respostas de erro em português.
 - Documentação interativa em `/docs`.
@@ -57,16 +58,19 @@ Esta documentação descreve o estado atual do projeto: **versão 0.12.0**.
 |   |   `-- routers/              Endpoints HTTP organizados por assunto
 |   |       |-- admin.py
 |   |       |-- autenticacao.py
+|   |       |-- caixa.py
 |   |       |-- mensagens.py
 |   |       |-- novidades.py
 |   |       |-- produtos.py
 |   |       |-- servicos.py
 |   |       `-- usuarios.py
 |   |-- core/
+|   |   |-- caixa.py              Regras e totais do caixa
 |   |   |-- config.py             Leitura e validacao do .env
 |   |   |-- exceptions.py         Erros do dominio
 |   |   |-- limitador.py          Limite de tentativas de login
 |   |   |-- papeis.py             Papeis client e admin
+|   |   |-- planilha_caixa.py     Geracao da planilha Excel
 |   |   |-- security.py           Hash e verificacao de senhas
 |   |   `-- tokens.py             Criacao e leitura de JWT
 |   |-- db/
@@ -868,35 +872,35 @@ A tela atualiza o nome exibido no contexto de autenticação após salvar. Os ar
 integração estão em `frontend-ajustes/src/areas/private/account/`; consulte
 `frontend-ajustes/LEIAME-FRONT.md` para aplicá-los ao front-end completo.
 
-## Dia 12 — Recuperação de senha
+## Dia 12 — Caixa da loja
 
-O fluxo público usa:
+O módulo de caixa é exclusivo para administradores. Todas as operações exigem o cookie
+de sessão válido e o papel `admin`.
+
+### Endpoints
 
 ```text
-POST /auth/forgot-password
-POST /auth/reset-password
+GET  /caixa/situacao
+POST /caixa/movimentos
+POST /caixa/movimentos/{id}/cancelar
+GET  /caixa/mes?mes=AAAA-MM
+GET  /caixa/excel?mes=AAAA-MM
 ```
 
-O primeiro endpoint sempre responde `202` com a mesma mensagem, exista ou não uma
-conta para o e-mail. Para receber o link, configure no `.env`:
+Os tipos disponíveis dependem da situação atual:
 
-```env
-RESEND_API_KEY=sua-chave-do-resend
-EMAIL_REMETENTE="Mecânico Jorge <contato@seudominio.com>"
-FRONTEND_URL=https://seu-site.com
-REDEFINICAO_EXPIRA_MINUTOS=30
-```
+- antes da primeira abertura: somente `abertura`;
+- caixa aberto: `entrada`, `saida` e `fechamento`;
+- caixa fechado: somente uma nova `abertura`.
 
-`EMAIL_REMETENTE` deve estar verificado no Resend. Se `RESEND_API_KEY` estiver vazio,
-a API usa as configurações SMTP existentes. A recuperação exige um provedor real;
-ela nunca imprime o link no terminal. Guarde a chave em `.env` local ou no gerenciador
-de segredos da hospedagem, nunca no código, no `.env.example` ou no Git.
+Os valores são enviados e devolvidos em reais, mas gravados no banco em centavos para
+evitar problemas de arredondamento. Ao cancelar um movimento, o registro continua no
+banco com motivo, data e responsável; cancelamentos não entram nos totais nem alteram
+o histórico original.
 
-O link leva para `/redefinir-senha` com o token no fragmento da URL, que não é enviado
-ao servidor web nos pedidos da página. O token aleatório expira em 30 minutos por
-padrão (configurável entre 5 e 60), é armazenado somente como hash e só pode ser
-consumido uma vez. Pedidos e confirmações têm limite de tentativas. Respostas do
-pedido não revelam se o endereço existe; falhas do provedor ficam no log do servidor.
+O mês é dividido em semanas de segunda a domingo. O fechamento informa o esperado,
+o valor contado e a diferença. O arquivo Excel contém um resumo mensal e uma aba para
+cada semana.
 
 ## Status HTTP utilizados
 
@@ -945,7 +949,8 @@ Os testes cobrem:
 - Upload de fotos de novidades e leitura autenticada pelo cliente.
 - Edição de perfil e troca de senha próprias, incluindo permissões, senha atual,
   e-mail duplicado e limitação de tentativas.
-- Recuperação de senha, token de uso único, validade, limite de tentativas e envio via Resend.
+- Controle de caixa: abertura, entradas, saídas, fechamento e cancelamento.
+- Cálculo semanal, diferenças de caixa e exportação mensal em Excel.
 
 O projeto atual possui testes automatizados para as funcionalidades implementadas até o Dia 12.
 

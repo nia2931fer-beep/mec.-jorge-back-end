@@ -145,12 +145,6 @@ class EmailNaoEnviado(ErroDeDominio):
     mensagem = "Não foi possível enviar o e-mail."
 
 
-class TokenRedefinicaoInvalido(ErroDeDominio):
-    """Token de redefinição de senha inexistente, vencido ou já utilizado."""
-
-    mensagem = "O link de redefinição é inválido ou expirou."
-
-
 # ---------------------------------------------------------------------
 # Produtos (Dia 7)
 # ---------------------------------------------------------------------
@@ -162,3 +156,41 @@ class ImagemInvalida(ErroDeDominio):
     """
 
     mensagem = "Arquivo de imagem inválido."
+
+
+# ---------------------------------------------------------------------
+# Controle de caixa (Dia 12)
+# ---------------------------------------------------------------------
+class MovimentoNaoEncontrado(RecursoNaoEncontrado):
+    mensagem = "Lançamento de caixa não encontrado."
+
+
+class ConflitoDeEstado(ErroDeDominio):
+    """O pedido é válido, mas não combina com o ESTADO atual (a camada HTTP traduz em 409).
+
+    Exemplo: pedir "abertura de caixa" quando o caixa já está aberto.
+    """
+
+    mensagem = "Esta operação não combina com a situação atual."
+
+
+class CaixaJaAberto(ConflitoDeEstado):
+    mensagem = "O caixa já está aberto. Faça o fechamento antes de abrir outro."
+
+
+class CaixaFechado(ConflitoDeEstado):
+    mensagem = "O caixa está fechado. Faça a abertura de caixa primeiro."
+
+
+class MovimentoJaCancelado(ConflitoDeEstado):
+    mensagem = "Este lançamento já foi cancelado."
+
+
+class CancelamentoNaoPermitido(ConflitoDeEstado):
+    mensagem = "Este lançamento não pode ser cancelado agora."
+
+
+class SaldoInsuficiente(RegraDeNegocioViolada):
+    """A operação deixaria o caixa com saldo negativo (422)."""
+
+    mensagem = "O valor é maior do que o dinheiro que está no caixa."

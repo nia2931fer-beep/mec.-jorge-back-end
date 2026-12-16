@@ -10,11 +10,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routers import admin, autenticacao, busca, lembretes, mensagens, novidades, produtos, servicos, usuarios
+from app.api.routers import admin, autenticacao, caixa, lembretes, mensagens, novidades, produtos, servicos, usuarios
 from app.core.config import obter_configuracao
 from app.core.imagens import SUBPASTA_NOVIDADES, SUBPASTA_PRODUTOS
 from app.core.exceptions import (
     AcessoNegado,
+    ConflitoDeEstado,
     EmailJaCadastrado,
     ErroDeDominio,
     MuitasTentativas,
@@ -29,6 +30,7 @@ from app.db.database import criar_tabelas
 STATUS_POR_ERRO: tuple[tuple[type[ErroDeDominio], int], ...] = (
     (RecursoNaoEncontrado, 404),
     (EmailJaCadastrado, 409),
+    (ConflitoDeEstado, 409),
     (NaoAutorizado, 401),
     (AcessoNegado, 403),
     (MuitasTentativas, 429),
@@ -71,6 +73,11 @@ ROTULOS_DE_CAMPO = {
     "published_at": "data de publicação",
     "publishedAt": "data de publicação",
     "file": "foto",
+    "valor": "valor",
+    "tipo": "tipo",
+    "descricao": "descrição",
+    "motivo": "motivo",
+    "mes": "mês",
 }
 
 
@@ -134,6 +141,10 @@ def _mensagem_de_validacao(erro: dict[str, Any]) -> tuple[str, str]:
         "int_parsing": f"O campo '{rotulo}' precisa ser um número inteiro.",
         "greater_than_equal": f"O campo '{rotulo}' precisa ser no mínimo {ctx.get('ge')}.",
         "less_than_equal": f"O campo '{rotulo}' pode ser no máximo {ctx.get('le')}.",
+        "decimal_max_places": f"O campo '{rotulo}' aceita no máximo 2 casas decimais (centavos).",
+        "decimal_max_digits": f"O campo '{rotulo}' está grande demais.",
+        "decimal_parsing": f"O campo '{rotulo}' precisa ser um número, por exemplo 100 ou 100,50.",
+        "decimal_type": f"O campo '{rotulo}' precisa ser um número.",
         "json_invalid": "O corpo da requisição não é um JSON válido.",
     }
     if tipo == "value_error":
@@ -161,13 +172,13 @@ async def tratar_erro_de_validacao(
 
 app.include_router(usuarios.router)
 app.include_router(autenticacao.router)
-app.include_router(busca.router)
 app.include_router(admin.router)
 app.include_router(mensagens.router)
 app.include_router(lembretes.router)
 app.include_router(produtos.router)
 app.include_router(servicos.router)
 app.include_router(novidades.router)
+app.include_router(caixa.router)
 
 # Serve as fotos: GET /uploads/products/arquivo.jpg devolve o arquivo da pasta.
 # Fica DEPOIS dos routers e sem login: são fotos de catálogo, públicas por natureza.

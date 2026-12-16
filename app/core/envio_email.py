@@ -14,9 +14,7 @@ import ssl
 from abc import ABC, abstractmethod
 from email.message import EmailMessage
 
-import httpx
-
-from app.core.config import Configuracao, ConfiguracaoInvalida
+from app.core.config import Configuracao
 from app.core.exceptions import EmailNaoEnviado
 
 
@@ -61,33 +59,6 @@ class EnviadorSMTP(EnviadorDeEmail):
             raise EmailNaoEnviado() from erro
 
 
-class EnviadorResend(EnviadorDeEmail):
-    """Envia e-mails pela API HTTPS do Resend."""
-
-    URL_API = "https://api.resend.com/emails"
-
-    def __init__(self, chave_api: str, remetente: str) -> None:
-        self._chave_api = chave_api
-        self._remetente = remetente
-
-    def enviar(self, para: str, assunto: str, texto: str) -> None:
-        try:
-            resposta = httpx.post(
-                self.URL_API,
-                headers={"Authorization": f"Bearer {self._chave_api}"},
-                json={
-                    "from": self._remetente,
-                    "to": [para],
-                    "subject": assunto,
-                    "text": texto,
-                },
-                timeout=15,
-            )
-            resposta.raise_for_status()
-        except (httpx.HTTPError, ValueError) as erro:
-            raise EmailNaoEnviado() from erro
-
-
 class EnviadorNoConsole(EnviadorDeEmail):
     """Não envia nada: mostra o e-mail no terminal. Serve para testar sem provedor."""
 
@@ -95,18 +66,10 @@ class EnviadorNoConsole(EnviadorDeEmail):
         print(f"\n--- E-MAIL (simulado) ---\nPara: {para}\nAssunto: {assunto}\n\n{texto}\n-------------------------")
 
 
-def criar_enviador(
-    config: Configuracao, *, permitir_console: bool = True
-) -> EnviadorDeEmail:
-    """Prefere Resend, depois SMTP; o console é opcional para ambientes locais."""
-    if config.resend_api_key:
-        return EnviadorResend(config.resend_api_key, config.email_remetente)
+def criar_enviador(config: Configuracao) -> EnviadorDeEmail:
+    """SMTP, se o .env tiver SMTP_HOST; senão, o enviador de console."""
     if not config.smtp_host:
-        if permitir_console:
-            return EnviadorNoConsole()
-        raise ConfiguracaoInvalida(
-            "Configure RESEND_API_KEY ou SMTP_HOST para enviar e-mails de recuperação."
-        )
+        return EnviadorNoConsole()
     return EnviadorSMTP(
         config.smtp_host,
         config.smtp_porta,

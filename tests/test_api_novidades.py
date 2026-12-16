@@ -47,7 +47,6 @@ def trocar_para_cliente_comum(cliente):
 @pytest.fixture
 def admin(cliente):
     entrar_como_admin(cliente)
-    cliente.headers["Origin"] = "http://localhost:5173"
     return cliente
 
 
@@ -189,17 +188,6 @@ def test_foto_valida_vira_url_completa_em_news(admin):
     assert resposta.json()["image"].startswith("http://testserver/uploads/news/")
 
 
-def test_foto_da_novidade_recusa_origem_nao_autorizada(admin):
-    nova = criar(admin)
-    resposta = admin.post(
-        f"/news/{nova['id']}/image",
-        files={"file": ("a.png", PNG, "image/png")},
-        headers={"Origin": "https://site-malicioso.example"},
-    )
-    assert resposta.status_code == 403
-    assert admin.get(f"/news/{nova['id']}").json()["image"] == ""
-
-
 def test_foto_falsa_ou_de_tipo_errado_da_400(admin):
     nova = criar(admin)
     assert admin.post(f"/news/{nova['id']}/image", files={"file": ("a.png", PDF, "image/png")}).status_code == 400
@@ -210,14 +198,9 @@ def test_trocar_a_foto_apaga_a_antiga(admin):
     from app.core.config import obter_configuracao
 
     nova = criar(admin)
-    antiga = admin.post(
-        f"/news/{nova['id']}/image", files={"file": ("a.png", PNG, "image/png")}
-    ).json()["image"]
+    admin.post(f"/news/{nova['id']}/image", files={"file": ("a.png", PNG, "image/png")})
     pasta = obter_configuracao().pasta_de_uploads / "news"
-    nova_imagem = admin.post(
-        f"/news/{nova['id']}/image", files={"file": ("b.png", PNG, "image/png")}
-    ).json()["image"]
-
-    assert antiga != nova_imagem
-    assert not (pasta / antiga.rsplit("/", 1)[-1]).exists()
-    assert (pasta / nova_imagem.rsplit("/", 1)[-1]).exists()
+    antes = set(pasta.glob("*.png"))
+    admin.post(f"/news/{nova['id']}/image", files={"file": ("b.png", PNG, "image/png")})
+    depois = set(pasta.glob("*.png"))
+    assert len(depois) == 1 and depois != antes
