@@ -13,16 +13,18 @@ from sqlalchemy.orm import validates
 
 from app.core.datas import agora_utc
 from app.core.exceptions import ValorInvalido
+from app.core.secoes import SECAO_PADRAO
 from app.db.database import Base
 
 TAMANHO_MAXIMO_NOME = 120
 TAMANHO_MAXIMO_MARCA = 60
 TAMANHO_MAXIMO_CATEGORIA = 60
+TAMANHO_MAXIMO_SECAO = 60
 TAMANHO_MAXIMO_DESCRICAO = 500
 MARCA_PADRAO = "A definir"
 
 # Campos que o admin pode alterar pelo PUT (a imagem tem rota própria; o id e a data, nunca).
-CAMPOS_EDITAVEIS = ("name", "brand", "category", "description", "active")
+CAMPOS_EDITAVEIS = ("name", "brand", "category", "section", "description", "active")
 
 
 class Produto(Base):
@@ -35,6 +37,9 @@ class Produto(Base):
     brand = Column(String(TAMANHO_MAXIMO_MARCA), nullable=False, default=MARCA_PADRAO)
     # index=True: o site filtra por categoria, então vale a pena o banco indexar.
     category = Column(String(TAMANHO_MAXIMO_CATEGORIA), nullable=False, index=True)
+    # Seção = a "prateleira" da página Produtos (Dia 14). Diferente da categoria: veja app/core/secoes.py.
+    # server_default: o banco preenche "Outros" nos produtos que já existiam quando a coluna é criada.
+    section = Column(String(TAMANHO_MAXIMO_SECAO), nullable=False, default=SECAO_PADRAO, server_default=SECAO_PADRAO, index=True)
     description = Column(String(TAMANHO_MAXIMO_DESCRICAO), nullable=False, default="")
     # Caminho RELATIVO da foto, ex.: "/uploads/products/abc123.jpg". Vazio = sem foto.
     image = Column(String(255), nullable=False, default="")
@@ -48,6 +53,7 @@ class Produto(Base):
         name: str,
         category: str,
         brand: str | None = MARCA_PADRAO,
+        section: str | None = SECAO_PADRAO,
         description: str | None = "",
         image: str = "",
         active: bool = True,
@@ -55,6 +61,7 @@ class Produto(Base):
         """Cria um produto novo. Os validadores abaixo rodam em cada atribuição."""
         self.name = name
         self.category = category
+        self.section = section
         self.brand = brand
         self.description = description
         self.image = image or ""
@@ -103,6 +110,13 @@ class Produto(Base):
     def _validar_category(self, _campo: str, valor: str) -> str:
         # O strip evita as categorias "Filtros" e "Filtros " aparecendo duas vezes nos filtros do site.
         return self._texto_obrigatorio(valor, "categoria", TAMANHO_MAXIMO_CATEGORIA)
+
+    @validates("section")
+    def _validar_section(self, _campo: str, valor: str | None) -> str:
+        secao = " ".join((valor or "").split())  # tira espaços das pontas E repetidos no meio
+        if len(secao) > TAMANHO_MAXIMO_SECAO:
+            raise ValorInvalido(f"A seção pode ter no máximo {TAMANHO_MAXIMO_SECAO} caracteres.")
+        return secao or SECAO_PADRAO  # seção vazia vira "Outros"
 
     @validates("brand")
     def _validar_brand(self, _campo: str, valor: str | None) -> str:

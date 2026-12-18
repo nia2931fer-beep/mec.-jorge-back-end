@@ -12,7 +12,7 @@ from pydantic import Field, field_validator
 
 from app.schemas.base import EsquemaDeEntrada, EsquemaDeSaida
 
-CAMPOS_DE_TEXTO = ("name", "brand", "category", "description")
+CAMPOS_DE_TEXTO = ("name", "brand", "category", "section", "description")
 
 
 def _sem_espacos_nas_pontas(valor: Any) -> Any:
@@ -26,6 +26,8 @@ class ProdutoCreate(EsquemaDeEntrada):
     name: str = Field(min_length=1, max_length=120)
     brand: str = Field(default="A definir", max_length=60)
     category: str = Field(min_length=1, max_length=60)
+    # Seção (Dia 14): em qual prateleira do site o produto aparece. Vazia = "Outros".
+    section: str = Field(default="Outros", max_length=60)
     description: str = Field(default="", max_length=500)
 
     # mode="before": roda ANTES dos limites acima. Assim "   " vira "" e é barrado
@@ -42,6 +44,7 @@ class ProdutoUpdate(EsquemaDeEntrada):
     name: str | None = Field(default=None, min_length=1, max_length=120)
     brand: str | None = Field(default=None, max_length=60)
     category: str | None = Field(default=None, min_length=1, max_length=60)
+    section: str | None = Field(default=None, max_length=60)
     description: str | None = Field(default=None, max_length=500)
     active: bool | None = None
 
@@ -58,6 +61,7 @@ class ProdutoOut(EsquemaDeSaida):
     name: str
     brand: str
     category: str
+    section: str
     description: str
     image: str
 

@@ -1,7 +1,5 @@
 """Testes da leitura e validação das variáveis de ambiente."""
 
-from pathlib import Path
-
 import pytest
 
 from app.core.config import Configuracao, ConfiguracaoInvalida
@@ -12,7 +10,8 @@ CHAVE_OK = "k" * 40
 def _config(monkeypatch, **variaveis):
     """Monta uma Configuracao só com as variáveis informadas (limpa as demais)."""
     for nome in ("DATABASE_URL", "SECRET_KEY", "TOKEN_HORAS", "ORIGENS_PERMITIDAS",
-                 "COOKIE_SEGURO", "COOKIE_SAMESITE", "API_BASE_URL", "UPLOADS_DIR"):
+                 "COOKIE_SEGURO", "COOKIE_SAMESITE", "API_BASE_URL", "UPLOADS_DIR",
+                 "INSTAGRAM_TOKEN", "INSTAGRAM_USUARIO", "INSTAGRAM_QUANTIDADE", "INSTAGRAM_CACHE_MINUTOS"):
         monkeypatch.delenv(nome, raising=False)
     for nome, valor in variaveis.items():
         monkeypatch.setenv(nome, valor)
@@ -114,5 +113,26 @@ def test_api_base_url_exige_http(monkeypatch):
 
 def test_pasta_de_uploads_tem_padrao_e_aceita_outra(monkeypatch):
     assert str(_config(monkeypatch, **_basico()).pasta_de_uploads) == "uploads"
-    caminho = _config(monkeypatch, **_basico(UPLOADS_DIR="/var/data/uploads")).pasta_de_uploads
-    assert caminho == Path("/var/data/uploads")
+    assert str(_config(monkeypatch, **_basico(UPLOADS_DIR="/var/data/uploads")).pasta_de_uploads) == "/var/data/uploads"
+
+
+# ------------------------------ Instagram (Dia 13) ------------------------------
+def test_instagram_padroes(monkeypatch):
+    c = _config(monkeypatch, **_basico())
+    c.validar()
+    assert c.instagram_token == "" and c.instagram_quantidade == 12
+    assert c.perfil_do_instagram == "https://www.instagram.com/mecanico_jorge_pa/"
+
+
+def test_instagram_usuario_aceita_arroba(monkeypatch):
+    c = _config(monkeypatch, **_basico(INSTAGRAM_USUARIO="@outro_perfil"))
+    assert c.perfil_do_instagram == "https://www.instagram.com/outro_perfil/"
+
+
+@pytest.mark.parametrize("variavel, valor", [
+    ("INSTAGRAM_QUANTIDADE", "0"), ("INSTAGRAM_QUANTIDADE", "26"),
+    ("INSTAGRAM_CACHE_MINUTOS", "0"), ("INSTAGRAM_USUARIO", "https://instagram.com/x"),
+])
+def test_instagram_valores_invalidos_recusam(monkeypatch, variavel, valor):
+    with pytest.raises(ConfiguracaoInvalida, match="INSTAGRAM"):
+        _config(monkeypatch, **_basico(**{variavel: valor})).validar()

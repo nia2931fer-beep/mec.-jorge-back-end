@@ -2,7 +2,7 @@
 
 API backend desenvolvida em Python com FastAPI para cadastro de usuários, autenticação por cookie/JWT, controle de acesso por função e recebimento de mensagens de contato.
 
-Esta documentação descreve o estado atual do projeto: **versão 0.12.0**.
+Esta documentação descreve o estado atual do projeto: **versão 0.14.0**.
 
 ## Tecnologias
 
@@ -44,6 +44,10 @@ Esta documentação descreve o estado atual do projeto: **versão 0.12.0**.
 - Novidades e lançamentos com publicação agendada e área privada do cliente.
 - Controle administrativo de caixa, com lançamentos, cancelamento e visão mensal.
 - Exportação mensal do caixa para uma planilha Excel com resumo e semanas.
+- Página Sobre com carrossel público dos posts recentes do Instagram.
+- Catálogo de produtos organizado em prateleiras por seção.
+- Campo `section` no cadastro e na edição administrativa de produtos.
+- Organização automática dos produtos existentes em seções conhecidas.
 - Edição segura do próprio nome, e-mail e senha para clientes e administradores.
 - Respostas de erro em português.
 - Documentação interativa em `/docs`.
@@ -59,6 +63,7 @@ Esta documentação descreve o estado atual do projeto: **versão 0.12.0**.
 |   |       |-- admin.py
 |   |       |-- autenticacao.py
 |   |       |-- caixa.py
+|   |       |-- instagram.py
 |   |       |-- mensagens.py
 |   |       |-- novidades.py
 |   |       |-- produtos.py
@@ -68,6 +73,7 @@ Esta documentação descreve o estado atual do projeto: **versão 0.12.0**.
 |   |   |-- caixa.py              Regras e totais do caixa
 |   |   |-- config.py             Leitura e validacao do .env
 |   |   |-- exceptions.py         Erros do dominio
+|   |   |-- instagram.py          Consulta e normalizacao dos posts do Instagram
 |   |   |-- limitador.py          Limite de tentativas de login
 |   |   |-- papeis.py             Papeis client e admin
 |   |   |-- planilha_caixa.py     Geracao da planilha Excel
@@ -83,7 +89,8 @@ Esta documentação descreve o estado atual do projeto: **versão 0.12.0**.
 |-- frontend-ajustes/             Ajustes de exemplo para o front-end
 |-- scripts/
 |   |-- carregar_servicos.py      Carga inicial dos serviços da oficina
-|   `-- criar_admin.py            Script seguro para criar administradores
+|   |-- criar_admin.py            Script seguro para criar administradores
+|   `-- renovar_token_instagram.py Renovacao do token do Instagram
 |-- tests/                        Testes automaticos
 |-- .env                         Configuracao local; nao deve ir ao Git
 |-- .env.example                 Modelo de configuracao
@@ -902,6 +909,76 @@ O mês é dividido em semanas de segunda a domingo. O fechamento informa o esper
 o valor contado e a diferença. O arquivo Excel contém um resumo mensal e uma aba para
 cada semana.
 
+## Dia 13 — Página Sobre e Instagram
+
+A página pública `/sobre` ganhou blocos para a oficina, o perfil do Instagram e a loja.
+O carrossel consulta a API `GET /instagram/posts`; o token do Instagram fica somente
+no backend e nunca é enviado ao navegador.
+
+Sem `INSTAGRAM_TOKEN`, a API retorna `configurado: false` e uma lista vazia: a página
+continua funcionando e mostra o botão para abrir o perfil. Quando há token, a API
+busca até 12 posts por padrão e mantém a resposta em cache por 10 minutos. Se o
+Instagram estiver indisponível, usa os posts guardados ou devolve uma lista vazia.
+
+### Configuração do token
+
+Configure no `.env` local ou nas variáveis do serviço no Render:
+
+```env
+INSTAGRAM_TOKEN=
+INSTAGRAM_USUARIO=mecanico_jorge_pa
+INSTAGRAM_QUANTIDADE=12
+INSTAGRAM_CACHE_MINUTOS=10
+```
+
+O token é opcional para a página. Use um token da API do Instagram para uma conta
+profissional; nunca o coloque no código, no front-end ou no Git. O token costuma
+expirar em cerca de 60 dias. Para renovar um token ainda válido, execute na raiz do
+backend:
+
+```powershell
+.\venv\Scripts\python.exe -m scripts.renovar_token_instagram
+```
+
+O comando imprime o novo token para você atualizar `.env` e `INSTAGRAM_TOKEN` no
+Render. Não compartilhe nem registre a saída do comando.
+
+No front-end, as fotos da oficina e da loja são configuradas em
+`src/areas/public/about/about.data.js`; coloque `oficina.jpg` e `loja.jpg` em
+`public/images/`. Se as fotos não existirem, os blocos de texto continuam funcionando.
+Consulte `frontend-ajustes/LEIAME-FRONT.md` para integrar os arquivos do Dia 13.
+
+## Dia 14 — Produtos em prateleiras
+
+O catálogo público passou a agrupar os produtos em prateleiras chamadas seções.
+Categoria continua sendo o filtro amplo usado pela barra de produtos; seção define
+a prateleira específica em que o item aparece.
+
+O campo `section` foi acrescentado à entidade, aos schemas, ao painel administrativo
+e às respostas públicas da API. Produtos antigos recebem automaticamente a seção
+`Outros` pelo mecanismo de migração de coluna no banco.
+
+Seções iniciais sugeridas:
+
+- `Óleos de motor`
+- `Fluidos`
+- `Filtros`
+- `Freios`
+- `Suspensão`
+- `Elétrica`
+- `Outros`
+
+O script abaixo organiza somente produtos que ainda estão em `Outros` e não altera
+seções escolhidas manualmente no painel:
+
+```powershell
+.\venv\Scripts\python.exe -m scripts.organizar_secoes
+.\venv\Scripts\python.exe -m scripts.organizar_secoes --gravar
+```
+
+A primeira execução mostra as alterações previstas. O argumento `--gravar` aplica as
+seções sugeridas com base no nome e na categoria de cada produto.
+
 ## Status HTTP utilizados
 
 | Status | Significado |
@@ -951,8 +1028,11 @@ Os testes cobrem:
   e-mail duplicado e limitação de tentativas.
 - Controle de caixa: abertura, entradas, saídas, fechamento e cancelamento.
 - Cálculo semanal, diferenças de caixa e exportação mensal em Excel.
+- Normalização, cache, renovação de token e rota pública do Instagram.
+- Organização automática de seções e migração da coluna `section` no banco.
+- Validação de seções no cadastro e na edição administrativa de produtos.
 
-O projeto atual possui testes automatizados para as funcionalidades implementadas até o Dia 12.
+O projeto atual possui testes automatizados para as funcionalidades implementadas até o Dia 14.
 
 ## Scripts úteis
 
@@ -980,6 +1060,18 @@ Executar testes:
 .\venv\Scripts\python.exe -m pytest -q
 ```
 
+Renovar token do Instagram:
+
+```powershell
+.\venv\Scripts\python.exe -m scripts.renovar_token_instagram
+```
+
+Organizar seções dos produtos existentes:
+
+```powershell
+.\venv\Scripts\python.exe -m scripts.organizar_secoes --gravar
+```
+
 ## Front-end
 
 A pasta `frontend-ajustes/` contém exemplos de integração:
@@ -989,6 +1081,9 @@ A pasta `frontend-ajustes/` contém exemplos de integração:
 - `api.js`
 
 Consulte `frontend-ajustes/LEIAME-FRONT.md` para instruções detalhadas.
+
+A integração do Dia 13 também está documentada em `frontend-ajustes/LEIAME-FRONT.md`;
+ela atualiza `/sobre` e usa o endpoint público `/instagram/posts`.
 
 O front-end usa os papéis:
 

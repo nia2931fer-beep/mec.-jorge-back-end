@@ -26,17 +26,17 @@ from app.repositories import ProdutoRepositorio
 # Os 6 produtos do db.json do front. Marca "A definir" = ainda sem marca; a Liliam
 # pode preencher pelo painel quando ele existir. `image` é o caminho RELATIVO.
 PRODUTOS_INICIAIS = [
-    {"name": "Filtro de óleo", "brand": "Wega", "category": "Filtros",
+    {"name": "Filtro de óleo", "brand": "Wega", "category": "Filtros", "section": "Filtros",
      "description": "Filtro de óleo para motores.", "image": "/uploads/products/filtro-oleo.jpg"},
-    {"name": "Filtro de ar", "brand": "Tecfil", "category": "Filtros",
+    {"name": "Filtro de ar", "brand": "Tecfil", "category": "Filtros", "section": "Filtros",
      "description": "Filtro de ar do motor.", "image": "/uploads/products/filtro-ar.jpg"},
-    {"name": "Pastilha de freio", "brand": "A definir", "category": "Freios",
+    {"name": "Pastilha de freio", "brand": "A definir", "category": "Freios", "section": "Freios",
      "description": "Jogo de pastilhas de freio.", "image": "/uploads/products/pastilha-freio.jpg"},
-    {"name": "Óleo", "brand": "Gulf", "category": "Lubrificantes",
+    {"name": "Óleo", "brand": "Gulf", "category": "Lubrificantes", "section": "Óleos de motor",
      "description": "Óleo lubrificante sintético.", "image": "/uploads/products/oleo.jpg"},
-    {"name": "Amortecedor", "brand": "A definir", "category": "Suspensão",
+    {"name": "Amortecedor", "brand": "A definir", "category": "Suspensão", "section": "Suspensão",
      "description": "Amortecedor para suspensão.", "image": "/uploads/products/amortecedor.jpg"},
-    {"name": "Bateria", "brand": "Moura", "category": "Elétrica",
+    {"name": "Bateria", "brand": "Moura", "category": "Elétrica", "section": "Elétrica",
      "description": "Bateria automotiva.", "image": "/uploads/products/bateria.jpg"},
 ]
 

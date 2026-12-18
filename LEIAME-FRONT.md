@@ -1,28 +1,33 @@
-# Ajustes no front-end — Dia 12 (Caixa da loja)
+# Ajustes no front-end — Dia 13 (página Sobre + carrossel do Instagram)
 
 Copie a pasta `src/` DESTA pasta por cima da `src/` do seu projeto React (mesmo caminho,
-substituindo o que já existir). Ela é CUMULATIVA: já inclui os Dias 4 a 11.
+substituindo o que já existir). Ela é CUMULATIVA: inclui os ajustes dos Dias 4 a 12.
 
-## O que mudou no Dia 12
+## O que mudou no Dia 13
 | Arquivo | O que faz |
 |---|---|
-| `areas/private/admin/cash/AdminCashPage.jsx` (+ `.css`) | NOVA tela `/admin/caixa`: situação do caixa, novo lançamento, mês em semanas, cancelar lançamento e botão **Baixar Excel** |
-| `areas/private/admin/cash/CashForm/` | Formulário de lançamento (o tipo só mostra o que a API permite agora) |
-| `areas/private/admin/cash/CashWeek/` | Uma semana: totais + tabela de lançamentos (cancelados riscados) |
-| `areas/private/admin/cash/adminCashService.js` | Chamadas à API do caixa |
-| `areas/private/admin/cash/cashFormat.js` | Dinheiro (R$), datas e leitura do valor digitado |
-| `shared/services/api.js` | acrescenta `getBlob` (baixar arquivo, usado no Excel) |
-| `areas/private/admin/AdminLayout/AdminLayout.jsx` | nova aba **Caixa** no painel |
-| `App.jsx` | rota `/admin/caixa` (só administrador) |
-| `areas/private/client-area/ClientAreaPage.jsx` | para o ADMIN: some "Meus pedidos" e "Meus agendamentos" e aparece o cartão **Caixa da loja**. O cliente continua igual |
-| `areas/private/client-area/ClientAreaHeader/ClientAreaHeader.jsx` | subtítulo diferente para o administrador |
+| `areas/public/about/AboutPage.jsx` (+ `.css`) | A rota `/sobre` agora tem 3 blocos separados por linha vermelha: **oficina**, **Instagram** (metade / metade) e **loja**. Fundo preto |
+| `areas/public/about/about.data.js` | Textos e fotos (troque aqui, sem mexer no JSX) |
+| `areas/public/about/InstagramCarousel/InstagramCarousel.jsx` (+ `.css`) | Carrossel (rolagem do dedo no celular, setas no computador). Cada post abre no Instagram |
+| `areas/public/about/InstagramCarousel/useInstagram.js` | Busca `GET /instagram/posts` na API |
+
+`App.jsx` NÃO muda: a rota `sobre` já aponta para `AboutPage`, no mesmo caminho de antes
+(`@/areas/public/about/AboutPage`). Se você tinha uma `AboutPage` antiga, ela é substituída.
+
+## Fotos
+Coloque duas fotos na pasta `public/images/` do projeto:
+- `oficina.jpg` (bloco da oficina)
+- `loja.jpg` (bloco da loja)
+
+Outros nomes? Troque `OFFICE_PHOTO` e `STORE_PHOTO` em `about.data.js`.
+Sem a foto, o bloco simplesmente ocupa a largura toda (nada quebra).
+
+## Variável de ambiente
+Nenhuma nova no front: ele já usa `VITE_API_URL`. O token do Instagram fica só no back-end.
 
 ## Como testar
-1. Suba a API (v0.12.0, com `pip install -r requirements.txt` para instalar `openpyxl` e `tzdata`) e o front.
-2. Entre como administrador. Em `/conta` aparecem só "Caixa da loja" e "Meus dados".
-3. Em **Caixa**: o tipo só oferece "Abertura de caixa". Lance abertura 60.
-4. Agora o tipo oferece Entrada, Saída e Fechamento. Lance saída 10, saída 20, entrada 100, entrada 50.
-5. Fechamento: digite 200. A tela mostra: esperado R$ 180,00, contado R$ 200,00, sobra de R$ 20,00.
-6. Cancele um lançamento (motivo obrigatório): ele fica riscado e não entra nas somas.
-7. **Baixar Excel**: uma aba "Resumo" e uma aba por semana.
-8. Como cliente, `/admin/caixa` dá 403; sem login, 401.
+1. Suba a API (v0.13.0) e o front, abra `/sobre`.
+2. SEM `INSTAGRAM_TOKEN` na API: aparece o bloco do Instagram só com o botão **@mecanico_jorge_pa** (sem carrossel).
+3. COM o token (veja o manual): aparece o carrossel com os últimos posts; clicar abre o post no Instagram.
+4. Poste algo novo no Instagram: em até 10 minutos ele aparece no carrossel (é o tempo do cache da API).
+5. Celular: arraste o carrossel com o dedo.

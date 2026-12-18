@@ -1,38 +1,33 @@
-# Ajustes no front-end — Dias 11 e 12
+# Ajustes no front-end — Dia 13 (página Sobre + carrossel do Instagram)
 
 Copie a pasta `src/` DESTA pasta por cima da `src/` do seu projeto React (mesmo caminho,
-substituindo o que já existir). Ela é CUMULATIVA: já inclui os Dias 7 a 10 e os arquivos de login do Dia 4.
+substituindo o que já existir). Ela é CUMULATIVA: inclui os ajustes dos Dias 4 a 12.
 
-## O que mudou
+## O que mudou no Dia 13
 | Arquivo | O que faz |
 |---|---|
-| `areas/private/account/AccountSettingsPage.jsx` (+ `.css`) | NOVA tela "Meus dados": nome, e-mail (pede a senha atual se o e-mail mudar) e troca de senha. A MESMA tela serve administrador e cliente |
-| `shared/auth/authService.js` | acrescenta `updateProfile` e `changePassword` |
-| `shared/auth/AuthContext.jsx` | acrescenta `updateUser`: o nome do topo muda na hora depois de salvar |
-| `App.jsx` | rotas `/conta/dados` (qualquer logado) e `/admin/conta` (só admin) |
-| `AdminLayout.jsx` | nova aba **Minha conta** no painel |
-| `ClientAreaLayout.jsx` | nova aba **Meus dados** na área do cliente |
-| `areas/public/login/ForgotPasswordPage.jsx` e `ResetPasswordPage.jsx` | solicitar e confirmar redefinição de senha |
-| `areas/public/login/PasswordRecoveryPage.css` | estilos das telas de redefinição |
-| `shared/auth/authService.js` | inclui `requestPasswordReset` e `resetPassword` |
-| `App.jsx` | rotas públicas `/recuperar-senha` e `/redefinir-senha` |
+| `areas/public/about/AboutPage.jsx` (+ `.css`) | A rota `/sobre` agora tem 3 blocos separados por linha vermelha: **oficina**, **Instagram** (metade / metade) e **loja**. Fundo preto |
+| `areas/public/about/about.data.js` | Textos e fotos (troque aqui, sem mexer no JSX) |
+| `areas/public/about/InstagramCarousel/InstagramCarousel.jsx` (+ `.css`) | Carrossel (rolagem do dedo no celular, setas no computador). Cada post abre no Instagram |
+| `areas/public/about/InstagramCarousel/useInstagram.js` | Busca `GET /instagram/posts` na API |
 
-## Dia 12 — Recuperação de senha
+`App.jsx` NÃO muda: a rota `sobre` já aponta para `AboutPage`, no mesmo caminho de antes
+(`@/areas/public/about/AboutPage`). Se você tinha uma `AboutPage` antiga, ela é substituída.
 
-`App.jsx` substitui a página indisponível de `/recuperar-senha` pelo formulário de
-pedido e adiciona `/redefinir-senha`, aberto pelo link enviado por e-mail. As telas
-estão em `areas/public/login/`; `shared/auth/authService.js` exporta
-`requestPasswordReset` e `resetPassword`. O link "Esqueci minha senha" na tela de
-login deve apontar para `/recuperar-senha`.
+## Fotos
+Coloque duas fotos na pasta `public/images/` do projeto:
+- `oficina.jpg` (bloco da oficina)
+- `loja.jpg` (bloco da loja)
 
-O envio real depende de configurar a API Resend ou SMTP no `.env` do backend. Para o
-passo a passo e as variáveis necessárias, consulte a seção "Dia 12 — Recuperação de
-senha" no `README.md`.
+Outros nomes? Troque `OFFICE_PHOTO` e `STORE_PHOTO` em `about.data.js`.
+Sem a foto, o bloco simplesmente ocupa a largura toda (nada quebra).
+
+## Variável de ambiente
+Nenhuma nova no front: ele já usa `VITE_API_URL`. O token do Instagram fica só no back-end.
 
 ## Como testar
-1. Suba a API (v0.12.0) e o front. Entre como administrador: Painel > **Minha conta**.
-2. Troque só o nome: salva sem pedir senha, e o nome muda no topo.
-3. Troque o e-mail: aparece o campo "Senha atual". Com a senha errada dá erro; com a certa salva. Saia e entre com o e-mail novo.
-4. Troque a senha: erro se a atual estiver errada; depois entre com a nova.
-5. Entre como cliente: em `/conta`, aba **Meus dados**, a mesma tela.
-6. Sem login, `/conta/dados` dá 401; como cliente, `/admin/conta` dá 403.
+1. Suba a API (v0.13.0) e o front, abra `/sobre`.
+2. SEM `INSTAGRAM_TOKEN` na API: aparece o bloco do Instagram só com o botão **@mecanico_jorge_pa** (sem carrossel).
+3. COM o token (veja o manual): aparece o carrossel com os últimos posts; clicar abre o post no Instagram.
+4. Poste algo novo no Instagram: em até 10 minutos ele aparece no carrossel (é o tempo do cache da API).
+5. Celular: arraste o carrossel com o dedo.

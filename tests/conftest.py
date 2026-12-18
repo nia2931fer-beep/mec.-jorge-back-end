@@ -6,7 +6,6 @@ nem no seu .env: variáveis já definidas no ambiente têm prioridade sobre o .e
 """
 
 import os
-import shutil
 import tempfile
 
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
@@ -17,8 +16,7 @@ os.environ["COOKIE_SAMESITE"] = "lax"
 os.environ["TOKEN_HORAS"] = "8"
 # Produtos (Dia 7): fotos vão para uma pasta TEMPORÁRIA (some sozinha), nunca para a sua uploads/.
 os.environ["API_BASE_URL"] = "http://testserver"
-PASTA_UPLOADS_TESTE = tempfile.mkdtemp(prefix="uploads-de-teste-")
-os.environ["UPLOADS_DIR"] = PASTA_UPLOADS_TESTE
+os.environ["UPLOADS_DIR"] = tempfile.mkdtemp(prefix="uploads-de-teste-")
 
 CHAVE_DE_TESTE = os.environ["SECRET_KEY"]
 
@@ -49,8 +47,6 @@ def cliente():
     from app.main import app
     from tests.ajudantes import HashFake
 
-    shutil.rmtree(PASTA_UPLOADS_TESTE, ignore_errors=True)
-    os.makedirs(PASTA_UPLOADS_TESTE, exist_ok=True)
     Base.metadata.drop_all(bind=engine)
     criar_tabelas()
     limitador_login = LimitadorDeTentativas()

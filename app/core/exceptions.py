@@ -194,3 +194,11 @@ class SaldoInsuficiente(RegraDeNegocioViolada):
     """A operação deixaria o caixa com saldo negativo (422)."""
 
     mensagem = "O valor é maior do que o dinheiro que está no caixa."
+
+
+class InstagramIndisponivel(Exception):
+    """O Instagram não respondeu direito (fora do ar, token vencido, resposta estranha).
+
+    Não é erro do usuário nem do nosso banco: o serviço captura esta exceção e
+    segue com o que tem guardado, para o site nunca quebrar por causa do Instagram.
+    """

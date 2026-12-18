@@ -19,6 +19,7 @@ from app.schemas.caixa import (
     SituacaoOut,
     TotaisOut,
 )
+from app.schemas.instagram import InstagramOut, PostOut
 from app.schemas.lembrete import CancelarLembretesIn, ConfirmacaoOut
 from app.schemas.mensagem import (
     ContagemOut,
@@ -40,6 +41,7 @@ __all__ = [
     "DataHoraUTC",
     "EsquemaDeEntrada",
     "EsquemaDeSaida",
+    "InstagramOut",
     "LoginIn",
     "MensagemCreate",
     "MesOut",
@@ -52,6 +54,7 @@ __all__ = [
     "NovidadeOut",
     "NovidadeUpdate",
     "PaginaDeMensagens",
+    "PostOut",
     "SemanaOut",
     "SituacaoOut",
     "TotaisOut",

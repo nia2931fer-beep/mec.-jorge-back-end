@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.cancelamento import TokenDeCancelamento
 from app.core.config import obter_configuracao
 from app.core.exceptions import AcessoNegado
+from app.core.instagram import BuscadorNaApi
 from app.core.imagens import SUBPASTA_NOVIDADES, ArmazenamentoDeImagens
 from app.core.envio_email import criar_enviador
 from app.core.limitador import LimitadorDeTentativas
@@ -32,6 +33,7 @@ from app.repositories import (
 from app.services import (
     AutenticacaoServico,
     CaixaServico,
+    InstagramServico,
     LembreteServico,
     MensagemServico,
     NovidadeServico,
@@ -156,6 +158,24 @@ def obter_servico_da_oficina_servico(
 def obter_caixa_servico(sessao: Session = Depends(obter_sessao)) -> CaixaServico:
     """Serviço do caixa (Dia 12). Só rotas de administrador o usam."""
     return CaixaServico(MovimentoDeCaixaRepositorio(sessao))
+
+
+# UMA instância para o processo inteiro: o cache do Instagram precisa sobreviver entre requisições.
+_instagram: InstagramServico | None = None
+
+
+def obter_instagram_servico() -> InstagramServico:
+    """Serviço do carrossel do Instagram (Dia 13). Sem INSTAGRAM_TOKEN, `buscador` é None."""
+    global _instagram
+    if _instagram is None:
+        config = obter_configuracao()
+        buscador = (
+            BuscadorNaApi(config.instagram_token, config.instagram_quantidade) if config.instagram_token else None
+        )
+        _instagram = InstagramServico(
+            buscador, config.perfil_do_instagram, cache_segundos=config.instagram_cache_minutos * 60
+        )
+    return _instagram
 
 
 def obter_usuario_logado(

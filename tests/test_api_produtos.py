@@ -16,7 +16,7 @@ from tests.ajudantes import cadastrar, entrar, entrar_como_admin  # noqa: E402
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 40
 JPG = b"\xff\xd8\xff\xe0" + b"0" * 40
 VELA = {"name": "Vela de ignição", "brand": "NGK", "category": "Elétrica", "description": "Jogo com 4 velas."}
-CAMPOS_PUBLICOS = {"id", "name", "brand", "category", "description", "image"}
+CAMPOS_PUBLICOS = {"id", "name", "brand", "category", "section", "description", "image"}
 
 
 def pasta_das_fotos():
@@ -266,3 +266,26 @@ def test_all_nao_e_confundido_com_um_id(cliente):
     assert cliente.get("/products/all").status_code == 401
     # Um id que não é número é recusado com mensagem em português.
     assert cliente.get("/products/abc").status_code == 422
+
+
+# ------------------------------ seção (Dia 14) ------------------------------
+def test_produto_sem_secao_fica_em_outros(admin):
+    assert admin.post("/products", json=VELA).json()["section"] == "Outros"
+
+
+def test_cadastro_com_secao_e_listagem_publica(admin):
+    admin.post("/products", json={**VELA, "section": "  Óleos   de motor "})
+    publico = admin.get("/products").json()
+    assert publico[0]["section"] == "Óleos de motor"  # espaços sobrando são limpos
+
+
+def test_edicao_troca_a_secao_e_secao_vazia_vira_outros(admin):
+    produto = admin.post("/products", json={**VELA, "section": "Elétrica"}).json()
+    assert admin.put(f"/products/{produto['id']}", json={"section": "Fluidos"}).json()["section"] == "Fluidos"
+    assert admin.put(f"/products/{produto['id']}", json={"section": "  "}).json()["section"] == "Outros"
+
+
+def test_secao_grande_demais_e_422(admin):
+    resposta = admin.post("/products", json={**VELA, "section": "x" * 61})
+    assert resposta.status_code == 422
+    assert "seção" in resposta.json()["detail"]

@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routers import admin, autenticacao, caixa, lembretes, mensagens, novidades, produtos, servicos, usuarios
+from app.api.routers import admin, autenticacao, caixa, instagram, lembretes, mensagens, novidades, produtos, servicos, usuarios
 from app.core.config import obter_configuracao
 from app.core.imagens import SUBPASTA_NOVIDADES, SUBPASTA_PRODUTOS
 from app.core.exceptions import (
@@ -55,6 +55,7 @@ ROTULOS_DE_CAMPO = {
     "name": "nome",
     "brand": "marca",
     "category": "categoria",
+    "section": "seção",
     "description": "descrição",
     "active": "ativo",
     "title": "título",
@@ -91,7 +92,7 @@ async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="Todo List API",
     description="Backend do ToDo List — curso Desenvolvedor Full Stack (SENAC).",
-    version="0.12.0",
+    version="0.14.0",
     lifespan=ciclo_de_vida,
 )
 
@@ -179,6 +180,7 @@ app.include_router(produtos.router)
 app.include_router(servicos.router)
 app.include_router(novidades.router)
 app.include_router(caixa.router)
+app.include_router(instagram.router)
 
 # Serve as fotos: GET /uploads/products/arquivo.jpg devolve o arquivo da pasta.
 # Fica DEPOIS dos routers e sem login: são fotos de catálogo, públicas por natureza.

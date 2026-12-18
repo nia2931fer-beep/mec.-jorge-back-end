@@ -46,5 +46,5 @@ def test_edicao_so_leva_o_que_foi_enviado():
 
 
 def test_saida_publica_tem_exatamente_os_campos_que_o_front_le():
-    assert set(ProdutoOut.model_fields) == {"id", "name", "brand", "category", "description", "image"}
+    assert set(ProdutoOut.model_fields) == {"id", "name", "brand", "category", "section", "description", "image"}
     assert set(ProdutoAdminOut.model_fields) == set(ProdutoOut.model_fields) | {"active"}
